@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Rezept-API · WellDone Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<script src="assets/theme.js"></script>
+<style>
+.layers { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; }
+@media (max-width: 900px) { .layers { grid-template-columns: minmax(0, 1fr); } }
+.lane.v .station { padding-right: 40px; }
+.flip button .front { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Kapitel"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Einheit 02 · welldone-api</div>
+      <h1>Route → Controller → <em>Service</em>.</h1>
+      <p class="lead">Eine lesende REST-API mit Express und TypeScript. Jede Schicht hat genau eine Aufgabe und kennt nur die Schicht darunter. Wenn die Daten später nach SQLite wandern, ändert sich nur der Service.</p>
+    </header>
+
+    <section id="layers" data-nav="Drei Schichten">
+      <div class="eyebrow"></div>
+      <h2>Ein Request durch drei Schichten</h2>
+      <p>Wähle einen Request und schicke ihn ab. Das Paket zeigt, welche Datei ihn bearbeitet; rechts steht der Code, der dort läuft.</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Request" id="reqSeg">
+          <button type="button" aria-pressed="true" data-v="all">GET /api/recipes</button>
+          <button type="button" aria-pressed="false" data-v="one">GET /api/recipes/1</button>
+          <button type="button" aria-pressed="false" data-v="missing">GET /api/recipes/999</button>
+          <button type="button" aria-pressed="false" data-v="abc">GET /api/recipes/abc</button>
+          <button type="button" aria-pressed="false" data-v="img">GET /images/pancakes.jpg</button>
+        </div>
+        <button class="btn primary" id="reqSend" type="button">Senden</button>
+      </div>
+      <div class="layers">
+        <div class="card">
+          <div class="lane v" id="lane">
+            <div class="station" data-s="client"><b>Client</b><small>curl / Browser / WebApp</small></div>
+            <div class="station" data-s="app"><b>app.ts</b><small>express.json · static /images · /api/recipes</small></div>
+            <div class="station" data-s="route"><b>Route</b><small>routes/recipes.routes.ts</small></div>
+            <div class="station" data-s="ctrl"><b>Controller</b><small>controllers/recipes.controller.ts</small></div>
+            <div class="station" data-s="svc"><b>Service</b><small>services/recipes.service.ts</small></div>
+            <div class="station" data-s="data"><b>Daten</b><small>data/recipes.json (im Speicher)</small></div>
+            <div class="packet" id="lanePacket"></div>
+          </div>
+        </div>
+        <div style="display:grid; gap:14px; align-content:start">
+          <div class="card"><h3 id="layerTitle" style="margin-bottom:8px">Bereit</h3><pre id="layerCode">// Senden drücken</pre><p id="layerText" style="margin-top:10px; font-size:0.93rem"></p></div>
+          <div class="card"><h3 style="margin-bottom:8px">Antwort</h3><div id="respBox" class="mono" style="font-size:0.85rem; color:var(--muted)">–</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sort" data-nav="Wer macht was?">
+      <div class="eyebrow"></div>
+      <h2>Wer macht was?</h2>
+      <p>Die Route verbindet URL und Methode, der Controller kümmert sich nur um HTTP, der Service nur um Daten. Ordne jede Zeile ihrer Schicht zu.</p>
+      <div class="sorter" id="sorter"></div>
+      <div class="row"><span id="sortScore" class="mono"></span><button class="btn" id="sortReset" type="button">Neu starten</button></div>
+    </section>
+
+    <section id="esm" data-nav="Importe mit .js">
+      <div class="eyebrow"></div>
+      <h2>Warum endet der Import auf <code>.js</code>?</h2>
+      <p>Mit <code>"type": "module"</code> und <code>module: nodenext</code> verweist ein relativer Import auf die <strong>übersetzte</strong> Datei in <code>dist/</code>. Probiere die drei Varianten in <code>server.ts</code> aus und starte den Produktions-Build.</p>
+      <div class="seg" role="group" aria-label="Import" id="impSeg">
+        <button type="button" aria-pressed="true" data-v="js">import app from "./app.js"</button>
+        <button type="button" aria-pressed="false" data-v="none">import app from "./app"</button>
+        <button type="button" aria-pressed="false" data-v="ts">import app from "./app.ts"</button>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3 style="margin-bottom:8px">dist/ nach <code>tsc</code></h3>
+<pre class="tree">dist/
+├── server.js   ← importiert <span id="impTarget">./app.js</span>
+└── app.js</pre></div>
+        <div class="card" style="display:grid; gap:10px"><button class="btn primary" id="impRun" type="button" style="justify-self:start">npm run build &amp;&amp; npm start</button><div class="terminal" id="impTerm"><div class="dim">$</div></div></div>
+      </div>
+    </section>
+
+    <section id="watch" data-nav="Watch-Modus">
+      <div class="eyebrow"></div>
+      <h2>Watch-Modus</h2>
+      <p><code>tsx watch</code> startet den Server neu, wenn sich eine Datei ändert, die über <code>import</code> erreicht wird. <code>recipes.json</code> wird mit <code>readFile</code> <em>gelesen</em>, nicht importiert. Ändere Dateien und beobachte das Terminal.</p>
+      <label class="row" style="gap:8px"><input type="checkbox" id="includeJson" checked> <code>--include "data/**/*.json"</code> im <code>dev</code>-Skript</label>
+      <div class="grid2">
+        <div class="card" style="display:grid; gap:8px; align-content:start">
+          <h3>Ändern und speichern</h3>
+          <button class="btn" type="button" data-f="src/services/recipes.service.ts">src/services/recipes.service.ts</button>
+          <button class="btn" type="button" data-f="data/recipes.json">data/recipes.json</button>
+          <button class="btn" type="button" data-f="README.md">README.md</button>
+        </div>
+        <div class="terminal" id="watchTerm"><div class="dim">$ npm run dev</div><div>Server running at http://localhost:3000</div></div>
+      </div>
+      <p id="watchText" style="font-size:0.93rem"></p>
+    </section>
+
+    <section id="pitfalls" data-nav="Symptom → Ursache">
+      <div class="eyebrow"></div>
+      <h2>Symptom → Ursache</h2>
+      <p>Typische Fehler dieser Einheit. Überlege zuerst die Ursache, dann klicke die Karte an.</p>
+      <div class="flip" id="flip"></div>
+      <p class="mono" style="font-size:0.85rem; color:var(--muted)" id="flipCount"></p>
+    </section>
+
+    <section id="quiz" data-nav="Teste dich">
+      <div class="eyebrow"></div>
+      <h2>Teste dich</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Nochmal</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, wait, esc, seg, mark } = Lab;
+  Lab.page({ unit: "02" });
+
+  /* ---------- layers ---------- */
+  const code = {
+    app: ['app.ts', 'app.use(express.json());\napp.use("/images", express.static(imagesDir));\napp.use("/api/recipes", recipesRouter);', "Die App prüft den Anfang des Pfads. Alles unter /api/recipes geht an den Router."],
+    appImg: ['app.ts', 'app.use("/images", express.static(imagesDir));', "express.static findet public/images/pancakes.jpg und antwortet direkt. Route, Controller und Service sind nie beteiligt."],
+    routeAll: ['Route', 'router.get("/", c.getAll);', "Verbindet Methode + Pfad mit einer Controller-Funktion. Keine Logik."],
+    routeOne: ['Route', 'router.get("/:id", c.getById);', "Der Teil :id des Pfads landet in req.params.id, immer als String."],
+    ctrlAll: ['Controller', 'export const getAll: RequestHandler<{}, Recipe[]> = (_req, res) => {\n  res.json(service.findAll());\n};', "Fragt den Service und schickt JSON. Status 200 ist der Standard."],
+    ctrlOne: ['Controller', 'const recipe = service.findById(Number(req.params.id));', "Wandelt die id von String in eine Zahl um und fragt den Service."],
+    ctrl404: ['Controller', 'if (!recipe) {\n  res.status(404).json({ error: "Recipe not found" });\n  return;\n}', "HTTP ist Sache des Controllers: Er entscheidet über den Statuscode. res und return sind getrennte Anweisungen."],
+    ctrlAbc: ['Controller', 'Number("abc")  // NaN\nservice.findById(NaN)  // undefined', "abc ist keine Zahl. Der Service findet nichts, also endet auch das mit 404. In Einheit 05 kommt parseId dazu, das mit 400 Invalid id antwortet."],
+    svcAll: ['Service', 'export const findAll = (): Recipe[] => recipes;', "Weiß nichts von req oder res. Liefert nur Daten."],
+    svcOne: ['Service', 'export const findById = (id: number) =>\n  recipes.find((r) => r.id === id);', "Liefert das Rezept, oder undefined, wenn keines passt."],
+    data: ['Daten', 'const recipes = JSON.parse(await readFile(file, "utf-8"));', "Einmal beim Start gelesen, dann im Speicher gehalten. In Einheit 04 wird daraus SQLite."],
+  };
+  const flows = {
+    all: { path: ["client", "app", "route", "ctrl", "svc", "data"], code: ["app", "routeAll", "ctrlAll", "svcAll", "data"], resp: ["200", "[ { id: 1, title: \"Spaghetti Bolognese\", ... }, ... ]  3 Rezepte"] },
+    one: { path: ["client", "app", "route", "ctrl", "svc", "data"], code: ["app", "routeOne", "ctrlOne", "svcOne", "data"], resp: ["200", "{ id: 1, title: \"Spaghetti Bolognese\", ingredients: [...] }"] },
+    missing: { path: ["client", "app", "route", "ctrl", "svc", "data"], code: ["app", "routeOne", "ctrlOne", "svcOne", "data"], back: "ctrl404", resp: ["404", "{ \"error\": \"Recipe not found\" }"] },
+    abc: { path: ["client", "app", "route", "ctrl", "svc", "data"], code: ["app", "routeOne", "ctrlAbc", "svcOne", "data"], back: "ctrl404", resp: ["404", "{ \"error\": \"Recipe not found\" }"] },
+    img: { path: ["client", "app"], code: ["appImg"], resp: ["200", "Content-Type: image/jpeg  (die Datei selbst)"] },
+  };
+  let reqKey = "all";
+  const st = (k) => $(`#lane .station[data-s="${k}"]`);
+  function showCode(k) { const [t, c, txt] = code[k]; $("#layerTitle").textContent = t; const pre = $("#layerCode"); pre.textContent = c; pre.classList.remove("swap"); void pre.offsetWidth; pre.classList.add("swap"); $("#layerText").textContent = txt; }
+  function resetLane() { $$("#lane .station").forEach((s) => s.classList.remove("active", "skip", "fail")); $("#lanePacket").style.opacity = 0; }
+  seg($("#reqSeg"), (v) => { reqKey = v; resetLane(); $("#respBox").textContent = "–"; });
+  $("#reqSend").addEventListener("click", async (e) => {
+    const btn = e.currentTarget; btn.disabled = true; resetLane();
+    const f = flows[reqKey], lane = $("#lane"), p = $("#lanePacket");
+    $("#respBox").textContent = "warte ...";
+    $$("#lane .station").forEach((s) => { if (!f.path.includes(s.dataset.s)) s.classList.add("skip"); });
+    st("client").classList.add("active");
+    for (let i = 1; i < f.path.length; i++) {
+      await Lab.travelY(p, lane, st(f.path[i - 1]), st(f.path[i]), 450);
+      st(f.path[i - 1]).classList.remove("active"); st(f.path[i]).classList.add("active");
+      showCode(f.code[i - 1]); await wait(1000);
+    }
+    const back = [...f.path].reverse();
+    for (let i = 1; i < back.length; i++) {
+      await Lab.travelY(p, lane, st(back[i - 1]), st(back[i]), 400, { err: f.resp[0] !== "200" && i > 1 });
+      st(back[i - 1]).classList.remove("active"); st(back[i]).classList.add("active");
+      if (back[i] === "ctrl" && f.back) { st("ctrl").classList.add("fail"); showCode(f.back); await wait(1300); }
+    }
+    const [status, body] = f.resp;
+    $("#respBox").innerHTML = `<span class="status s${status[0]}">${status}</span> ${esc(body)}`;
+    btn.disabled = false; mark("layers");
+  });
+
+  /* ---------- sorter ---------- */
+  Lab.sorter($("#sorter"), $("#sortScore"), $("#sortReset"), [
+    ['router.get("/:id", c.getById)', "route", "Verbindet nur Methode + Pfad mit einer Controller-Funktion."],
+    ['Number(req.params.id)', "ctrl", "Parameter aus dem Request lesen ist HTTP-Arbeit."],
+    ['res.status(404).json({ error: "Recipe not found" })', "ctrl", "Statuscodes und JSON-Antworten gehören in den Controller."],
+    ['recipes.find((r) => r.id === id)', "svc", "Daten suchen. Der Service bekommt eine Zahl, keinen Request."],
+    ['JSON.parse(await readFile(file, "utf-8"))', "svc", "Woher die Daten kommen, ist das Geheimnis des Service. Nur das ändert sich mit SQLite."],
+    ['res.json(service.findAll())', "ctrl", "Fragt den Service und antwortet per HTTP."],
+    ['router.get("/", c.getAll)', "route", "GET /api/recipes → getAll. Keine Logik."],
+    ['export const findAll = (): Recipe[] => recipes', "svc", "Reiner Datenzugriff, kein req, kein res."],
+  ], [["route", "Route"], ["ctrl", "Controller"], ["svc", "Service"]], () => mark("sort"));
+
+  /* ---------- esm ---------- */
+  const imp = {
+    js: { target: "./app.js", lines: [["in", "$ npm run build"], ["dim", "> tsc"], ["ok", "(keine Fehler)"], ["in", "$ npm start"], ["dim", "> node dist/server.js"], ["ok", "Server running at http://localhost:3000"]] },
+    none: { target: "./app", lines: [["in", "$ npm run build"], ["dim", "> tsc"], ["err", "src/server.ts:1:17 - error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './app.js'?"], ["dim", "(falls dist/ trotzdem gebaut wurde:)"], ["in", "$ npm start"], ["err", "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '.../dist/app' imported from .../dist/server.js"]] },
+    ts: { target: "./app.ts", lines: [["in", "$ npm run build"], ["dim", "> tsc"], ["err", "src/server.ts:1:17 - error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled."], ["dim", "und dist/ enthält app.js, nicht app.ts"]] },
+  };
+  let impKey = "js"; const tried = new Set();
+  seg($("#impSeg"), (v) => { impKey = v; $("#impTarget").textContent = imp[v].target; $("#impTerm").innerHTML = '<div class="dim">$</div>'; });
+  $("#impRun").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true; await Lab.typeLines($("#impTerm"), imp[impKey].lines, 380); b.disabled = false;
+    tried.add(impKey); if (tried.size === 3) mark("esm");
+  });
+
+  /* ---------- watch ---------- */
+  const edited = new Set();
+  $$("#watch button[data-f]").forEach((b) => b.addEventListener("click", async () => {
+    const f = b.dataset.f, term = $("#watchTerm"), inc = $("#includeJson").checked;
+    const add = (cls, t) => { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = t; term.appendChild(d); term.scrollTop = term.scrollHeight; };
+    add("dim", `# ${f} gespeichert`); await wait(350);
+    let txt;
+    if (f.startsWith("src/") || (f.startsWith("data/") && inc)) {
+      add("warn", "[tsx] change detected, restarting ..."); await wait(450);
+      add("", "Server running at http://localhost:3000");
+      txt = f.startsWith("src/") ? "Der Service wird vom Controller importiert, deshalb beobachtet tsx ihn automatisch." : "Beobachtet wegen --include. Der Neustart liest recipes.json neu ein, GET /api/recipes zeigt die Änderung.";
+    } else if (f.startsWith("data/")) {
+      add("dim", "(nichts passiert)");
+      txt = "Ohne --include kennt tsx recipes.json nicht: Die Datei wird mit readFile gelesen, nicht importiert. Die API liefert die alten Daten, bis du von Hand neu startest.";
+    } else {
+      add("dim", "(nichts passiert)");
+      txt = "README.md wird weder importiert noch mit --include eingeschlossen. Kein Neustart nötig.";
+    }
+    $("#watchText").textContent = txt;
+    edited.add(f + inc); if (edited.size >= 3) mark("watch");
+  }));
+
+  /* ---------- pitfalls ---------- */
+  const pits = [
+    ["ERR_MODULE_NOT_FOUND", "Bei einem relativen Import fehlt die Endung .js."],
+    ["Cannot use import statement outside a module", '"type": "module" fehlt in package.json.'],
+    ["Änderungen an recipes.json wirken nicht", '--include "data/**/*.json" fehlt im dev-Skript.'],
+    ["req.body ist undefined", "express.json() fehlt oder steht nach dem Router."],
+    ["Bilder liefern 404", ".pathname statt fileURLToPath verwendet (Windows), oder ein falscher Ordner."],
+    ["Typfehler bei return res.json(...)", "RequestHandler liefert void: Antwort senden, dann return als eigene Anweisung."],
+    ["ingredients.map is not a function", "ingredients ist ein Array von Objekten: ingredient.name lesen."],
+  ];
+  const opened = new Set();
+  $("#flip").innerHTML = pits.map(([s], i) => `<button type="button" aria-pressed="false" data-i="${i}"><span class="front">${esc(s)}</span><span class="back" hidden></span></button>`).join("");
+  $("#flip").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const i = Number(b.dataset.i), back = $(".back", b);
+    const open = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(open)); back.hidden = !open; back.textContent = pits[i][1];
+    opened.add(i); $("#flipCount").textContent = `${opened.size} / ${pits.length} Ursachen aufgedeckt`;
+    if (opened.size === pits.length) mark("pitfalls");
+  });
+  $("#flipCount").textContent = `0 / ${pits.length} Ursachen aufgedeckt`;
+
+  /* ---------- quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["Welche Schicht entscheidet über den Statuscode 404?", ["Route", "Controller", "Service"], 1, "Der Service meldet nur undefined; HTTP ist Sache des Controllers."],
+    ["Die Daten wandern von der JSON-Datei nach SQLite. Was ändert sich?", ["Route, Controller und Service", "Nur der Service", "Nur app.ts"], 1, "Genau dafür gibt es die Schichten: Routen und Controller bleiben unverändert."],
+    ["Warum \"./app.js\" in server.ts importieren?", ["Reine Konvention, \"./app\" geht auch", "Mit nodenext nennt der Import die übersetzte Datei in dist/", "Weil app.ts JavaScript ist"], 1, "tsc schreibt Importpfade nicht um; node sucht dann dist/app.js."],
+    ["Wer beantwortet GET /images/pancakes.jpg?", ["Der Rezept-Controller", "express.static in app.ts", "Der Service"], 1, "Statische Dateien erreichen den Router nie."],
+    ["Warum ist server.ts von app.ts getrennt?", ["Express verlangt das", "Die App lässt sich in Tests importieren, ohne einen Port zu belegen", "Für einen schnelleren Start"], 1, "Nur server.ts ruft listen() auf."],
+    ["Wohin gehört tsx in package.json?", ["dependencies", "devDependencies", "nur in scripts"], 1, "Es ist ein Entwicklungswerkzeug; in Produktion läuft node dist/server.js."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>

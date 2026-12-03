@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Server Actions · WellDone Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Kapitel"></nav>
+
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Einheit 06 · welldone-webapp · /recipes/add</div>
+      <h1>Der Browser spricht nie mit der <em>API</em>.</h1>
+      <p class="lead">Ein Formular auf <code>localhost:3001</code> legt in der API auf <code>localhost:3000</code> ein Rezept an. Der Request macht dabei einen Umweg über den Next.js-Server. Kapitel 1 und 2 zeigen, warum der direkte Weg scheitert, der Rest, wie eine Server Action das löst.</p>
+      <div class="card">
+        <div class="triad" id="heroTriad">
+          <div class="wire"></div>
+          <div class="machine" data-m="0"><b>Browser</b><small>AddRecipeForm · :3001</small></div>
+          <div class="machine" data-m="1"><b>Next.js-Server</b><small>createRecipe · :3001</small></div>
+          <div class="machine" data-m="2"><b>welldone-api</b><small>POST /api/recipes · :3000</small></div>
+          <div class="packet" id="heroPacket"></div>
+        </div>
+        <div class="row" style="justify-content: space-between;">
+          <div class="caption" id="heroCaption">Browser → Next.js-Server → API → zurück: ein Klick auf „Rezept speichern“.</div>
+          <div class="row">
+            <span class="mono" id="heroStepNo" style="color:var(--muted); font-size:0.85rem">Schritt 0 / 5</span>
+            <button class="btn primary" id="heroPlay" type="button">Rezept senden</button>
+            <button class="btn" id="heroStep" type="button">Nächster Schritt</button>
+            <button class="btn" id="heroReset" type="button">Zurücksetzen</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 01 -->
+    <section id="fetch" data-nav="Erste Idee: fetch">
+      <div class="eyebrow">Kapitel 01</div>
+      <h2>Erste Idee: <code>fetch</code> im Browser</h2>
+      <p>Das Formular läuft im Browser, also liegt die Idee nahe, die Daten direkt vom Formular an die API zu schicken. Führe den Code aus und beobachte die Konsole des Browsers.</p>
+      <div class="grid2">
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <h3>AddRecipeForm.tsx <span class="pill tag-client">Browser</span></h3>
+<pre><code><span class="hl">"use client";</span>
+
+async function save(formData: FormData) {
+  const res = await fetch(
+    "http://localhost:3000/api/recipes",
+    { method: "POST", body: formData },
+  );
+  const recipe = await res.json();
+}</code></pre>
+          <button class="btn primary" id="fetchRun" type="button" style="justify-self:start">Im Browser ausführen</button>
+        </div>
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <h3>Konsole <span class="pill" style="color:var(--muted)">DevTools</span></h3>
+          <div class="console" id="fetchConsole" aria-live="polite"><div class="dim">Die Konsole ist leer.</div></div>
+        </div>
+      </div>
+      <div class="note danger" id="fetchNote" hidden><strong>Überraschung: Das Rezept wurde trotzdem gespeichert.</strong> Der Browser hat den <code>POST</code> geschickt, die API hat das Rezept gespeichert und mit <code>201</code> geantwortet (sichtbar im Terminal der API, nicht im Browser). Nur die <strong>Antwort</strong> wurde der Seite vorenthalten, das Formular meldet also einen Fehler für etwas, das funktioniert hat. Die Regel dahinter heißt CORS: <a href="#cors">nächstes Kapitel</a>.<br><br>
+        <span style="font-size:0.92rem">Das passiert, weil ein <code>FormData</code>-Body ein <em>simple request</em> ist. Mit <code>Content-Type: application/json</code> fragt der Browser die API zuerst mit einem <code>OPTIONS</code>-Request (<em>Preflight</em>). Ohne CORS schlägt diese Prüfung fehl, und der <code>POST</code> wird gar nicht erst geschickt.</span></div>
+    </section>
+
+    <!-- 02 -->
+    <section id="cors" data-nav="CORS">
+      <div class="eyebrow">Kapitel 02</div>
+      <h2>CORS: eine Regel des Browsers</h2>
+      <p class="lead">CORS (Cross-Origin Resource Sharing) schützt die Benutzer: Eine Seite darf nur <strong>Antworten vom eigenen Origin lesen</strong>, außer der andere Server erlaubt es ausdrücklich. Das setzt der Browser durch, nie der Server.</p>
+
+      <h3 class="part">1 · Gleicher Origin oder nicht?</h3>
+      <p>Ein Origin besteht aus <strong>Protokoll + Host + Port</strong>. Alle drei müssen gleich sein. Der Pfad zählt nicht. Vergleiche die Seite mit verschiedenen Zielen.</p>
+      <div class="card" style="display:grid; gap:14px">
+        <div class="seg" role="group" aria-label="Ziel-URL" id="originSeg">
+          <button type="button" aria-pressed="true" data-v="0">http://localhost:3000/api/recipes</button>
+          <button type="button" aria-pressed="false" data-v="1">http://localhost:3001/recipes/add</button>
+          <button type="button" aria-pressed="false" data-v="2">https://localhost:3001/</button>
+          <button type="button" aria-pressed="false" data-v="3">http://127.0.0.1:3001/</button>
+        </div>
+        <div class="origin" id="originGrid"></div>
+        <div class="verdict" id="originVerdict"></div>
+        <p id="originText" style="font-size:0.95rem"></p>
+      </div>
+
+      <h3 class="part">2 · Was auf der Leitung passiert</h3>
+      <p>Schicke einen Request ab und sieh dir die Header an. Stelle dann den Absender auf den Next.js-Server um und schicke nochmal.</p>
+      <div class="grid2">
+        <div class="card" style="display:grid; gap:14px; align-content:start">
+          <div style="display:grid; gap:6px"><strong>Wer schickt den Request an die API?</strong>
+            <div class="seg" role="group" aria-label="Absender" id="corsSender">
+              <button type="button" aria-pressed="true" data-v="browser">Browser (fetch in einer Client Component)</button>
+              <button type="button" aria-pressed="false" data-v="server">Next.js-Server (Server Action)</button>
+            </div>
+          </div>
+          <div style="display:grid; gap:6px"><strong>Ziel</strong>
+            <div class="seg" role="group" aria-label="Ziel" id="corsTarget">
+              <button type="button" aria-pressed="true" data-v="3000">http://localhost:3000/api/recipes</button>
+              <button type="button" aria-pressed="false" data-v="3001">http://localhost:3001/recipes/add</button>
+            </div>
+          </div>
+          <label class="row" style="gap:8px"><input type="checkbox" id="corsHeader"> API schickt <code>Access-Control-Allow-Origin: http://localhost:3001</code></label>
+          <button class="btn primary" id="corsSend" type="button" style="justify-self:start">Request senden</button>
+        </div>
+        <div class="card" style="display:grid; gap:12px; align-content:start">
+          <div class="cors-stage" id="corsStage">
+            <div class="wire"></div>
+            <div class="machine" data-m="0"><b>Seite</b><small>localhost<wbr>:3001</small></div>
+            <div class="machine" data-m="1"><b>Next.js</b><small>localhost<wbr>:3001</small></div>
+            <div class="machine" data-m="2"><b>API</b><small>localhost<wbr>:3000</small></div>
+            <div class="wall" id="corsWall"></div>
+            <div class="packet" id="corsPacket"></div>
+          </div>
+          <div class="verdict" id="corsVerdict">Noch nicht gesendet</div>
+          <p id="corsText" style="font-size:0.95rem">Wähle den Absender und drücke Request senden.</p>
+          <pre class="headers" id="corsHeaders" hidden></pre>
+        </div>
+      </div>
+
+      <h3 class="part">3 · Zwei Auswege</h3>
+      <div class="grid2 ways">
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <h3>Die API öffnen</h3>
+          <ul class="checks">
+            <li class="bad"><span class="mark">✕</span><span style="color:var(--ink)"><code>cors</code>-Middleware mit den erlaubten Origins in der API</span></li>
+            <li class="bad"><span class="mark">✕</span><span style="color:var(--ink)">Adresse der API öffentlich: <code>NEXT_PUBLIC_API_URL</code></span></li>
+            <li class="bad"><span class="mark">✕</span><span style="color:var(--ink)">API muss vom Rechner jedes Benutzers erreichbar sein</span></li>
+          </ul>
+        </div>
+        <div class="card pick" style="display:grid; gap:10px; align-content:start">
+          <h3>Den Next.js-Server schicken lassen</h3>
+          <ul class="checks">
+            <li class="ok"><span class="mark">✓</span><span style="color:var(--ink)">Browser spricht nur mit dem eigenen Origin <code>:3001</code></span></li>
+            <li class="ok"><span class="mark">✓</span><span style="color:var(--ink)">Server zu Server: kein CORS</span></li>
+            <li class="ok"><span class="mark">✓</span><span style="color:var(--ink)">Adresse der API bleibt am Server</span></li>
+          </ul>
+          <p><strong>→ genau das macht eine Server Action.</strong></p>
+        </div>
+      </div>
+      <div class="note"><code>blocked by CORS policy</code> in der Konsole? Ein <code>fetch</code> läuft im Browser. Verschiebe ihn in eine Server Action, statt die API zu öffnen.</div>
+    </section>
+
+    <!-- 03 -->
+    <section id="what" data-nav="Was ist eine Server Action?">
+      <div class="eyebrow">Kapitel 03</div>
+      <h2>Was ist eine Server Action?</h2>
+      <p>Eine <code>async</code>-Funktion, die <strong>nur am Server läuft</strong>, aber <strong>aus dem Browser aufgerufen</strong> werden kann. Die Direktive <code>"use server"</code> in Zeile 1 macht jede exportierte Funktion der Datei zu einer Server Action. Beim Übersetzen ersetzt Next.js die Funktion im JavaScript für den Browser durch eine Referenz: eine ID und eine kleine Hilfsfunktion, die den Aufruf an den Server schickt.</p>
+      <div class="compile">
+        <div class="pane card">
+          <h3>Deine Datei <span class="pill tag-server">Server</span></h3>
+<pre><code><span class="hl">"use server";</span>
+
+import { API_URL } from "../lib/recipes";
+
+export async function createRecipe(
+  _prevState: AddRecipeState,
+  formData: FormData,
+) {
+  const res = await fetch(`${API_URL}/api/recipes`, {
+    method: "POST", body: /* ... */,
+  });
+  // revalidatePath, redirect ...
+}</code></pre>
+        </div>
+        <div class="pane card">
+          <h3>Was der Browser bekommt <span class="pill tag-client">Browser</span></h3>
+<pre id="stubPre"><code class="stub-placeholder" id="stubPlaceholder">Noch nicht übersetzt. Drücke „Für den Browser übersetzen“.</code><code class="stub hidden" id="stubCode">// vereinfacht: kein Funktionsrumpf, keine API_URL, kein fetch
+export const createRecipe =
+  createServerReference(
+    "<span class="hl">7f3a9c1e</span>",   // Action-ID
+    callServer,          // schickt POST an die eigene Seite
+  );</code></pre>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="compileBtn" type="button">Für den Browser übersetzen</button>
+        <button class="btn" id="callBtn" type="button" disabled>createRecipe(formData) aufrufen</button>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3 style="margin-bottom:10px">Der Request, den der Browser schickt</h3>
+          <pre class="reqbox typed" id="reqBox"><span class="stub-placeholder">Noch kein Request.</span></pre>
+        </div>
+        <div class="card" style="display:grid; gap:12px; align-content:start">
+          <h3>Was beim Aufruf passiert</h3>
+          <ol id="callSteps" style="margin:0; padding-left:20px; display:grid; gap:6px">
+            <li>Der Browser schickt einen <code>POST</code> an seine <strong>eigene</strong> Seite <code>/recipes/add</code>. Header <code>Next-Action</code>: die Action-ID. Body: die <code>FormData</code>.</li>
+            <li>Next.js sucht die Funktion zur ID und führt sie am Server aus.</li>
+            <li>Der Rückgabewert geht an die Komponente zurück, oder <code>redirect(...)</code> schickt die Zielseite in derselben Antwort.</li>
+          </ol>
+          <div class="note danger"><strong>Öffentlicher Endpunkt.</strong> Jeder kann diesen Request auch ohne das Formular schicken. Eingaben werden deshalb immer am Server geprüft, hier von der API. Next.js prüft bei jedem Aufruf den <code>Origin</code>-Header (CSRF) und begrenzt den Body auf 1 MB, daher <code>bodySizeLimit: "6mb"</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="why" data-nav="Warum eine Server Action?">
+      <div class="eyebrow">Kapitel 04</div>
+      <h2>Warum eine Server Action?</h2>
+      <p>Drei Wege führen vom Formular zur API. Wechsle zwischen ihnen und beobachte den Weg und den Aufwand.</p>
+      <div class="seg" role="group" aria-label="Variante" id="optSeg">
+        <button type="button" aria-pressed="false" data-o="fetch">fetch im Browser</button>
+        <button type="button" aria-pressed="false" data-o="route">Eigener Route Handler</button>
+        <button type="button" aria-pressed="true" data-o="action">Server Action</button>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="path" id="optPath">
+            <div class="wire"></div>
+            <div class="node" data-n="0">Browser<br><small class="mono" id="n0sub">AddRecipeForm</small></div>
+            <div class="node" data-n="1">Next.js-Server<br><small class="mono" id="n1sub">createRecipe</small></div>
+            <div class="node" data-n="2">welldone-api<br><small class="mono">:3000</small></div>
+            <div class="packet" id="optPacket"></div>
+          </div>
+          <div class="caption" id="optCaption"></div>
+        </div>
+        <div class="card">
+          <ul class="checks" id="optChecks"></ul>
+        </div>
+      </div>
+      <div class="note"><strong>Lesen</strong> passiert in Server Components, <strong>Schreiben</strong> in Server Actions. In beiden Fällen spricht nur der Next.js-Server mit der API.</div>
+    </section>
+
+    <!-- 05 -->
+    <section id="flow" data-nav="Ablauf beim Speichern">
+      <div class="eyebrow">Kapitel 05</div>
+      <h2>Ablauf beim Speichern</h2>
+      <p>Wähle ein Szenario und spiele es ab, oder gehe Schritt für Schritt. Jeder Pfeil ist ein HTTP-Request oder ein Funktionsaufruf.</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Szenario" id="scenarioSeg">
+          <button type="button" aria-pressed="true" data-s="valid">Daten gültig</button>
+          <button type="button" aria-pressed="false" data-s="invalid">Titel nur aus Leerzeichen</button>
+          <button type="button" aria-pressed="false" data-s="down">API gestoppt</button>
+        </div>
+        <button class="btn primary" id="flowPlay" type="button">Abspielen</button>
+        <button class="btn" id="flowStep" type="button">Nächster Schritt</button>
+        <button class="btn" id="flowReset" type="button">Zurücksetzen</button>
+      </div>
+      <p class="seq-hint">Seitlich wischen, um alle fünf Lebenslinien zu sehen.</p>
+      <div class="card seq-wrap">
+        <div class="seq-inner">
+          <div class="seq" id="seq">
+            <div class="seq-head" data-c="0">Benutzer<small>klickt</small></div>
+            <div class="seq-head" data-c="1">Browser<small>AddRecipeForm</small></div>
+            <div class="seq-head" data-c="2">Next.js-Server<small>createRecipe</small></div>
+            <div class="seq-head" data-c="3">welldone-api<small>:3000</small></div>
+            <div class="seq-head" data-c="4">SQLite<small>dev.db</small></div>
+            <div class="seq-body" id="seqBody"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card stepinfo">
+        <div class="stepnum" id="stepNum">0</div>
+        <div style="display:grid; gap:8px">
+          <h3 id="stepTitle">Bereit</h3>
+          <p id="stepText">Drücke Abspielen. Das Paket zeigt, wo die Daten gerade sind.</p>
+          <pre id="stepCode" hidden></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="client" data-nav="Warum &quot;use client&quot;?">
+      <div class="eyebrow">Kapitel 06</div>
+      <h2>Warum braucht das Formular <code>"use client"</code>?</h2>
+      <p>Jede Komponente im App Router ist standardmäßig eine Server Component: einmal am Server gezeichnet, fertiges HTML an den Browser, kein State und keine Event-Handler. Ordne jedes Stück Code zu: Wo muss es laufen?</p>
+      <div class="sorter" id="sorter"></div>
+      <div class="row"><span id="sortScore" class="mono">0 / 10 richtig zugeordnet</span><button class="btn" id="sortReset" type="button">Neu starten</button></div>
+      <div class="grid2">
+        <div class="card files">
+          <h3>Wer läuft wo in WellDone</h3>
+          <div class="file"><code>app/recipes/add/page.tsx</code><span class="pill tag-server">Server Component</span></div>
+          <div class="file"><code>app/components/AddRecipeForm.tsx</code><span class="pill tag-client">"use client"</span></div>
+          <div class="file"><code>app/actions/recipes.ts</code><span class="pill tag-server">"use server"</span></div>
+        </div>
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <h3>Zwei Direktiven, keine Gegensätze</h3>
+          <p><code>"use client"</code> sagt, wo eine <strong>Komponente</strong> läuft. <code>"use server"</code> markiert <strong>Funktionen</strong>, die der Browser aufrufen darf. Die Direktive muss in der ersten Zeile stehen, vor allen Importen.</p>
+          <p class="lead" style="font-size:0.95rem">Die Seite bleibt eine Server Component, nur das Formular wird eine Client Component: weniger JavaScript, schnellere Seite.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="state" data-nav="State und Absenden">
+      <div class="eyebrow">Kapitel 07</div>
+      <h2>State und Absenden</h2>
+      <p>Das ist eine funktionierende Kopie des WellDone-Formulars mit einer simulierten Server Action (1,5 s Verzögerung). Probiere einen Titel nur aus Leerzeichen, um den Fehler der API zu bekommen, ändere dann die Einstellungen und probiere es nochmal.</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Art des Absendens" id="submitSeg">
+          <button type="button" aria-pressed="true" data-v="onsubmit">onSubmit + preventDefault()</button>
+          <button type="button" aria-pressed="false" data-v="action">&lt;form action={formAction}&gt;</button>
+        </div>
+        <label class="row" style="gap:6px"><input type="checkbox" id="useTransition" checked> in <code>startTransition</code> einpacken</label>
+        <label class="row" style="gap:6px"><input type="checkbox" id="apiUp" checked> API läuft</label>
+      </div>
+      <div class="lab">
+        <div class="card">
+          <form class="mini-form" id="miniForm" novalidate>
+            <div class="alert" role="alert" id="miniAlert" hidden></div>
+            <label for="mTitle">Titel<input id="mTitle" name="title" value="   "></label>
+            <label for="mDesc">Beschreibung<input id="mDesc" name="description" value="Wärmt an kalten Tagen."></label>
+            <label for="mIng">Zutat<input id="mIng" name="ingredientName" value="Linsen"></label>
+            <button class="btn primary" type="submit" id="miniSubmit" style="justify-self:start">Rezept speichern</button>
+          </form>
+        </div>
+        <div style="display:grid; gap:14px; align-content:start">
+          <div class="card">
+            <h3 style="margin-bottom:8px">useActionState</h3>
+            <div class="statebox" id="stateBox"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:8px">Ereignisprotokoll</h3>
+            <div class="log" id="miniLog"><div>Warte auf „Rezept speichern“.</div></div>
+          </div>
+        </div>
+      </div>
+<pre><code>const [state, formAction, pending] = useActionState(createRecipe, initialState);
+
+function handleSubmit(event: SubmitEvent&lt;HTMLFormElement&gt;) {
+  event.preventDefault();                          // kein Neuladen, kein Zurücksetzen
+  const formData = new FormData(event.currentTarget);
+  startTransition(() =&gt; formAction(formData));     // pending gibt es nur in einer Transition
+}</code></pre>
+    </section>
+
+    <!-- 08 -->
+    <section id="quiz" data-nav="Teste dich">
+      <div class="eyebrow">Kapitel 08</div>
+      <h2>Teste dich</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore">0 / 6</span><button class="btn" id="quizReset" type="button">Nochmal</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 60) : ms));
+
+  Lab.page({ unit: "06" });
+  const mark = (id) => Lab.mark(id);
+
+  /* segmented buttons */
+  function seg(el, onChange) {
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      $$("button", el).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      onChange(b.dataset.s ?? b.dataset.v ?? b.dataset.o);
+    });
+    return () => $("button[aria-pressed='true']", el);
+  }
+
+  /* move a packet between machines in a container */
+  async function travel(packet, container, fromEl, toEl, ms = 700, opts = {}) {
+    const c = container.getBoundingClientRect();
+    const x = (el) => { const r = el.getBoundingClientRect(); return r.left - c.left + r.width / 2 - 8; };
+    const x1 = x(fromEl), x2 = opts.stopAt != null ? opts.stopAt : x(toEl);
+    packet.classList.toggle("err", !!opts.err);
+    packet.style.opacity = 1;
+    const a = packet.animate([{ left: x1 + "px" }, { left: x2 + "px" }], { duration: reduce ? 1 : ms, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" });
+    await a.finished;
+    packet.style.left = x2 + "px";
+  }
+
+  /* ---------- Hero ---------- */
+  const heroM = $$("#heroTriad .machine");
+  const heroSteps = [
+    { glow: 0, from: 0, to: 1, text: "1 · Browser: POST /recipes/add mit FormData (gleicher Origin :3001)" },
+    { glow: 1, from: 1, to: 2, text: "2 · Der Next.js-Server führt createRecipe aus → POST /api/recipes (multipart/form-data)" },
+    { glow: 2, from: 2, to: 1, text: "3 · Die API prüft und speichert das Rezept → 201 Created { id: 4 }" },
+    { glow: 1, from: 1, to: 0, text: "4 · Next.js: revalidatePath(\"/recipes\") + redirect(\"/recipes/4\")" },
+    { glow: 0, text: "5 · Der Browser zeigt /recipes/4. Die API hat den Browser nie gesehen." },
+  ];
+  let heroIdx = 0, heroBusy = false;
+  const HERO_MOVE = 1700, HERO_PAUSE = 1500;
+  function heroButtons() {
+    $("#heroPlay").disabled = heroBusy;
+    $("#heroStep").disabled = heroBusy || heroIdx >= heroSteps.length;
+    $("#heroReset").disabled = heroBusy;
+    $("#heroStepNo").textContent = `Schritt ${heroIdx} / ${heroSteps.length}`;
+  }
+  function heroReset() {
+    heroIdx = 0;
+    $("#heroPacket").style.opacity = 0;
+    heroM.forEach((m) => m.classList.remove("glow"));
+    $("#heroCaption").textContent = "Browser → Next.js-Server → API → zurück: ein Klick auf „Rezept speichern“.";
+    heroButtons();
+  }
+  async function heroStep() {
+    const s = heroSteps[heroIdx];
+    $("#heroCaption").textContent = s.text;
+    heroM.forEach((m, k) => m.classList.toggle("glow", k === s.glow));
+    if (s.from != null) await travel($("#heroPacket"), $("#heroTriad"), heroM[s.from], heroM[s.to], HERO_MOVE);
+    heroIdx++;
+    heroButtons();
+  }
+  $("#heroStep").addEventListener("click", async () => {
+    if (heroBusy || heroIdx >= heroSteps.length) return;
+    heroBusy = true; heroButtons();
+    await heroStep();
+    heroBusy = false; heroButtons();
+  });
+  $("#heroPlay").addEventListener("click", async () => {
+    if (heroBusy) return;
+    heroReset(); heroBusy = true; heroButtons();
+    while (heroIdx < heroSteps.length) {
+      await heroStep();
+      if (heroIdx < heroSteps.length) await wait(HERO_PAUSE);
+    }
+    heroBusy = false; $("#heroPlay").textContent = "Nochmal senden"; heroButtons();
+  });
+  $("#heroReset").addEventListener("click", heroReset);
+  heroButtons();
+
+  /* ---------- 01 compile ---------- */
+  $("#compileBtn").addEventListener("click", () => {
+    $("#stubPlaceholder").hidden = true;
+    $("#stubCode").classList.remove("hidden");
+    $("#callBtn").disabled = false;
+    $("#compileBtn").disabled = true;
+  });
+  const reqText = [
+    ["POST /recipes/add HTTP/1.1", false],
+    ["Host: localhost:3001", false],
+    ["Origin: http://localhost:3001", false],
+    ["Next-Action: 7f3a9c1e", true],
+    ["Content-Type: multipart/form-data; boundary=----x", false],
+    ["", false],
+    ["------x  name=\"title\"         Linsensuppe", false],
+    ["------x  name=\"ingredientName\" Linsen", false],
+    ["------x  name=\"image\"         (leere Datei, size 0)", false],
+  ];
+  $("#callBtn").addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget; btn.disabled = true;
+    const box = $("#reqBox"); box.innerHTML = "";
+    for (const [line, hl] of reqText) {
+      const span = document.createElement("span");
+      if (hl) span.className = "hl";
+      box.appendChild(span); box.appendChild(document.createTextNode("\n"));
+      for (const ch of line) { span.textContent += ch; if (!reduce) await wait(8); }
+    }
+    const steps = $$("#callSteps li");
+    for (const li of steps) { li.classList.add("flash"); await wait(500); }
+    btn.disabled = false; mark("what");
+  });
+
+  /* ---------- 02 sequence ---------- */
+  const COLS = 5;
+  const scenarios = {
+    valid: [
+      { f: 0, t: 1, label: "Rezept speichern", title: "Klick", text: "Der Benutzer drückt Rezept speichern. onSubmit ruft preventDefault() auf und baut die FormData." },
+      { f: 1, t: 2, label: "POST /recipes/add · Next-Action · FormData", title: "Browser ruft die Action auf", text: "Der Browser schickt an seinen eigenen Origin localhost:3001. Kein CORS, die API ist noch nicht beteiligt.", code: "startTransition(() => formAction(formData));" },
+      { f: 2, t: 3, label: "POST /api/recipes · multipart/form-data", title: "Server zu Server", text: "createRecipe baut den Request neu: Textfelder, die Zutaten als ein JSON-Feld, das Bild nur bei size > 0.", code: "res = await fetch(`${API_URL}/api/recipes`, { method: \"POST\", body });" },
+      { f: 3, t: 4, label: "INSERT Recipe, Ingredient", title: "Die API speichert das Rezept", text: "Die API prüft die Daten und schreibt Rezept und Zutaten über Prisma." },
+      { f: 4, t: 3, label: "ok", reply: true, title: "Die Datenbank antwortet", text: "Rezept und Zutaten sind gespeichert." },
+      { f: 3, t: 2, label: "201 Created + Rezept { id: 4 }", reply: true, title: "Die API antwortet", text: "res.ok ist true. Die Action liest die neue id aus dem Body." },
+      { self: 2, label: "revalidatePath(\"/recipes\")\nredirect(\"/recipes/4\")", title: "Aktualisieren und weiterleiten", text: "revalidatePath verwirft zwischengespeicherte Fassungen der Liste. redirect wirft intern eine Ausnahme und muss deshalb außerhalb jedes try stehen.", code: "revalidatePath(\"/recipes\");\nredirect(`/recipes/${recipe.id}`);" },
+      { f: 2, t: 1, label: "Seite /recipes/4", reply: true, title: "Eine Antwort", text: "Weiterleitung und neue Detailseite kommen in derselben Antwort. Der Benutzer sieht das neue Rezept." },
+    ],
+    invalid: [
+      { f: 0, t: 1, label: "Rezept speichern", title: "Klick", text: "Der Titel besteht aus Leerzeichen. required im Browser akzeptiert Leerzeichen als Eingabe." },
+      { f: 1, t: 2, label: "POST /recipes/add · FormData", title: "Browser ruft die Action auf", text: "Derselbe Request wie vorher, an den eigenen Origin." },
+      { f: 2, t: 3, label: "POST /api/recipes · multipart/form-data", title: "Server zu Server", text: "Die Action gibt die Daten an die API weiter." },
+      { f: 3, t: 2, label: "400 { error, details }", reply: true, title: "Die API lehnt ab", text: "Die API kürzt den Titel um die Leerzeichen und meldet: Invalid recipe data, details: [\"title is required\"].", code: "if (!res.ok) {\n  const data = await res.json().catch(() => ({}));\n  return { error: data.error ?? `Speichern fehlgeschlagen (HTTP ${res.status})`, details: data.details ?? [] };\n}" },
+      { f: 2, t: 1, label: "state = { error, details }", reply: true, title: "Rückgabewert", text: "Der Rückgabewert wird der neue state von useActionState." },
+      { self: 1, label: "role=\"alert\" über dem Formular\nEingaben bleiben", title: "Meldung, Eingaben bleiben", text: "Wegen onSubmit + preventDefault() setzt React das Formular nicht zurück. Der Benutzer korrigiert den Titel und speichert nochmal." },
+    ],
+    down: [
+      { f: 0, t: 1, label: "Rezept speichern", title: "Klick", text: "Die API auf Port 3000 läuft nicht." },
+      { f: 1, t: 2, label: "POST /recipes/add · FormData", title: "Browser ruft die Action auf", text: "Die Action läuft trotzdem: Der Next.js-Server ist da." },
+      { f: 2, t: 3, label: "fetch(...) → TypeError", fail: true, title: "Netzwerkfehler", text: "fetch wirft nur bei Netzwerkfehlern. try/catch umschließt nur den fetch.", code: "try {\n  res = await fetch(`${API_URL}/api/recipes`, { method: \"POST\", body });\n} catch {\n  return { error: \"Die API ist nicht erreichbar.\", details: [] };\n}" },
+      { f: 2, t: 1, label: "{ error: \"Die API ist nicht erreichbar.\" }", reply: true, title: "Meldung statt Fehlerseite", text: "Das Formular zeigt die Meldung und behält alle Eingaben." },
+    ],
+  };
+  let scenario = "valid", stepIdx = 0, playing = false;
+  const body = $("#seqBody");
+  const heads = $$(".seq-head");
+  const cx = (c) => ((c + 0.5) / COLS) * 100;
+  function drawLifelines() {
+    body.innerHTML = "";
+    for (let c = 0; c < COLS; c++) {
+      const l = document.createElement("div"); l.className = "lifeline"; l.style.left = cx(c) + "%"; body.appendChild(l);
+    }
+    const p = document.createElement("div"); p.className = "packet"; p.id = "seqPacket"; body.appendChild(p);
+  }
+  function resetFlow() {
+    stepIdx = 0; drawLifelines();
+    heads.forEach((h) => h.classList.remove("active"));
+    $("#stepNum").textContent = "0"; $("#stepTitle").textContent = "Bereit";
+    $("#stepText").textContent = "Drücke Abspielen. Das Paket zeigt, wo die Daten gerade sind.";
+    $("#stepCode").hidden = true;
+    $("#flowStep").disabled = false;
+  }
+  async function step() {
+    const list = scenarios[scenario];
+    if (stepIdx >= list.length) return false;
+    const s = list[stepIdx]; const y = 40 + stepIdx * 54;
+    const packet = $("#seqPacket");
+    heads.forEach((h) => h.classList.remove("active"));
+    if (s.self != null) {
+      const box = document.createElement("div"); box.className = "self";
+      box.style.left = cx(s.self) + "%"; box.style.top = y - 10 + "px";
+      const lab = document.createElement("div"); lab.className = "self-label";
+      lab.style.left = `calc(${cx(s.self)}% + 36px)`; lab.style.top = y - 10 + "px";
+      lab.innerHTML = s.label.split("\n").map(esc).join("<br>");
+      body.append(box, lab);
+      box.animate([{ opacity: 0, transform: "scaleX(0)" }, { opacity: 1, transform: "scaleX(1)" }], { duration: reduce ? 1 : 400, easing: "ease-out" });
+      heads[s.self].classList.add("active");
+    } else {
+      const ltr = s.t > s.f;
+      const a = Math.min(cx(s.f), cx(s.t)), w = Math.abs(cx(s.t) - cx(s.f));
+      const m = document.createElement("div");
+      m.className = "msg" + (ltr ? "" : " rtl") + (s.reply ? " reply" : "") + (s.fail ? " fail" : "");
+      m.style.left = a + "%"; m.style.width = (s.fail ? w * 0.55 : w) + "%"; m.style.top = y + "px";
+      if (s.fail && !ltr) m.style.left = a + w * 0.45 + "%";
+      const lab = document.createElement("div"); lab.className = "msg-label";
+      lab.style.left = a + w / 2 + "%"; lab.style.top = y + "px"; lab.textContent = s.label;
+      body.append(m, lab);
+      m.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: reduce ? 1 : 500, easing: "ease-out" });
+      heads[s.t].classList.add("active");
+      packet.style.top = y - 7 + "px";
+      packet.classList.toggle("err", !!s.fail);
+      packet.style.opacity = 1;
+      const bw = body.getBoundingClientRect().width;
+      const from = (cx(s.f) / 100) * bw - 8;
+      const to = s.fail ? ((a + w * 0.55) / 100) * bw - 8 : (cx(s.t) / 100) * bw - 8;
+      const an = packet.animate([{ left: from + "px" }, { left: to + "px" }], { duration: reduce ? 1 : 650, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" });
+      await an.finished; packet.style.left = to + "px";
+      if (s.fail) {
+        const x = document.createElement("div"); x.className = "xmark"; x.textContent = "✕";
+        x.style.left = a + w * 0.6 + "%"; x.style.top = y + "px"; body.appendChild(x);
+      }
+    }
+    stepIdx++;
+    $("#stepNum").textContent = stepIdx;
+    $("#stepTitle").textContent = s.title;
+    $("#stepText").textContent = s.text;
+    const code = $("#stepCode");
+    if (s.code) { code.textContent = s.code; code.hidden = false; } else code.hidden = true;
+    if (stepIdx >= list.length) { $("#flowStep").disabled = true; mark("flow"); }
+    return true;
+  }
+  function esc(t) { const d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+  seg($("#scenarioSeg"), (v) => { scenario = v; resetFlow(); });
+  $("#flowStep").addEventListener("click", async (e) => { const btn = e.currentTarget; btn.disabled = true; await step(); if (stepIdx < scenarios[scenario].length) btn.disabled = false; });
+  $("#flowReset").addEventListener("click", resetFlow);
+  $("#flowPlay").addEventListener("click", async (e) => {
+    if (playing) return; playing = true; const btn = e.currentTarget; btn.disabled = true;
+    resetFlow(); $("#flowStep").disabled = true;
+    while (await step()) await wait(900);
+    playing = false; btn.disabled = false;
+  });
+  resetFlow();
+
+  /* ---------- 03 sorter ---------- */
+  const items = [
+    ["useState([1])", "client", "State lebt zwischen zwei Klicks. Eine Server Component wird einmal gezeichnet und hat keinen State."],
+    ["useActionState(createRecipe, initialState)", "client", "Ein Hook. Hooks funktionieren nur in Client Components."],
+    ["onSubmit={handleSubmit}", "client", "Ein Event-Handler muss im Browser existieren; der Server kann keine Funktionen mitschicken."],
+    ["new FormData(event.currentTarget)", "client", "Das abgeschickte Formular-Element gibt es nur im Browser."],
+    ["window.confirm(\"Wirklich löschen?\")", "client", "Am Server gibt es kein window."],
+    ["const recipes = await getRecipes()", "server", "Eine async Server Component lädt Daten direkt beim Zeichnen."],
+    ["process.env.API_URL", "server", "Bleibt am Server. Im Browser gibt es nur NEXT_PUBLIC_-Variablen."],
+    ["fetch(`${API_URL}/api/recipes`, { method: \"POST\" })", "server", "Läuft in der Server Action, also kein CORS und keine öffentliche API-Adresse."],
+    ["revalidatePath(\"/recipes\")", "server", "Eine Server-Funktion von Next.js, aufgerufen in der Action."],
+    ["redirect(`/recipes/${recipe.id}`)", "server", "Wird in der Action aufgerufen; die Zielseite kommt in derselben Antwort zurück."],
+  ];
+  let sortRight = 0;
+  function buildSorter() {
+    const box = $("#sorter"); box.innerHTML = ""; sortRight = 0; updateSort();
+    items.forEach(([code, answer, why], i) => {
+      const c = document.createElement("div"); c.className = "chip";
+      c.innerHTML = `<code>${esc(code)}</code><div class="row"><button class="btn" type="button" data-a="server">Server</button><button class="btn" type="button" data-a="client">Browser</button></div><div class="why" hidden></div>`;
+      c.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-a]"); if (!b || c.dataset.done) return;
+        const ok = b.dataset.a === answer;
+        c.classList.remove("wrong"); void c.offsetWidth;
+        c.classList.add(ok ? "right" : "wrong");
+        const w = $(".why", c); w.hidden = false;
+        w.textContent = (ok ? "Richtig. " : "Nicht ganz. ") + why;
+        if (ok) { c.dataset.done = "1"; $$("button", c).forEach((x) => x.disabled = true); b.classList.add("primary"); sortRight++; updateSort(); }
+      });
+      box.appendChild(c);
+    });
+  }
+  function updateSort() { $("#sortScore").textContent = `${sortRight} / ${items.length} richtig zugeordnet`; if (sortRight === items.length) mark("client"); }
+  $("#sortReset").addEventListener("click", buildSorter);
+  buildSorter();
+
+  /* ---------- 04 options ---------- */
+  const opts = {
+    fetch: {
+      nodes: [true, false, true], sub0: "fetch(...)", sub1: "nicht beteiligt",
+      caption: "Browser → API direkt. Ohne CORS blockiert der Browser die Antwort.",
+      checks: [[false, "API braucht CORS (cors-Middleware)"], [false, "Adresse der API öffentlich: NEXT_PUBLIC_API_URL"], [false, "API muss vom Rechner jedes Benutzers erreichbar sein"], [false, "fetch und Fehlerbehandlung im Browser"], [false, "Aktualisieren und Weiterleiten brauchen eigenen Code"]],
+      route: [[0, 2]], blocked: true,
+    },
+    route: {
+      nodes: [true, true, true], sub0: "fetch(\"/api/recipes\")", sub1: "app/api/recipes/route.ts",
+      caption: "Browser → eigener Route Handler → API. Funktioniert, aber ein Endpunkt mehr.",
+      checks: [[true, "kein CORS nötig"], [true, "Adresse der API bleibt am Server"], [false, "zusätzlicher Endpunkt mit eigenem Format für Request und Antwort"], [false, "fetch und Fehlerbehandlung im Browser"], [false, "Aktualisieren und Weiterleiten brauchen eigenen Code"]],
+      route: [[0, 1], [1, 2], [2, 1], [1, 0]],
+    },
+    action: {
+      nodes: [true, true, true], sub0: "AddRecipeForm", sub1: "createRecipe",
+      caption: "Formular → Server Action → API. Eine Funktion, typisierter Rückgabewert.",
+      checks: [[true, "kein CORS nötig"], [true, "Adresse der API bleibt am Server"], [true, "keine zusätzliche Route"], [true, "kein fetch im Browser, der Rückgabewert kommt typisiert an"], [true, "revalidatePath + redirect in derselben Antwort"]],
+      route: [[0, 1], [1, 2], [2, 1], [1, 0]],
+    },
+  };
+  let optToken = 0;
+  async function showOpt(key, auto = false) {
+    const o = opts[key]; const my = ++optToken;
+    const nodes = $$("#optPath .node");
+    nodes.forEach((n, i) => n.classList.toggle("off", !o.nodes[i]));
+    const brk = (t) => esc(t).replaceAll("/", "/<wbr>").replaceAll("(", "<wbr>(");
+    $("#n0sub").innerHTML = brk(o.sub0); $("#n1sub").innerHTML = brk(o.sub1);
+    $("#optCaption").textContent = o.caption;
+    $("#optChecks").innerHTML = o.checks.map(([ok, t]) => `<li class="${ok ? "ok" : "bad"}"><span class="mark">${ok ? "✓" : "✕"}</span><span style="color:var(--ink)">${esc(t)}</span></li>`).join("");
+    const p = $("#optPacket"), box = $("#optPath");
+    p.style.opacity = 0;
+    for (const [a, b] of o.route) {
+      if (my !== optToken) return;
+      if (o.blocked) {
+        await travel(p, box, nodes[a], nodes[b], 900);
+        if (my !== optToken) return;
+        await travel(p, box, nodes[b], nodes[a], 500, { err: true, stopAt: (nodes[1].getBoundingClientRect().left - box.getBoundingClientRect().left) + nodes[1].getBoundingClientRect().width / 2 });
+        $("#optCaption").textContent = "Antwort vom Browser blockiert: kein Access-Control-Allow-Origin.";
+      } else {
+        await travel(p, box, nodes[a], nodes[b], 600);
+      }
+    }
+    if (my === optToken) { await wait(600); if (my === optToken) p.style.opacity = 0; }
+    if (!auto) mark("why");
+  }
+  seg($("#optSeg"), showOpt);
+  showOpt("action", true);
+
+  /* ---------- 01 fetch in the browser ---------- */
+  $("#fetchRun").addEventListener("click", async (e) => {
+    const btn = e.currentTarget; btn.disabled = true;
+    const c = $("#fetchConsole"); c.innerHTML = "";
+    const line = (cls, t) => { const d = document.createElement("div"); d.className = cls; d.textContent = t; c.appendChild(d); };
+    line("in", "> save(formData)"); await wait(500);
+    line("dim", "POST http://localhost:3000/api/recipes   net::ERR_FAILED   (Reiter Network: CORS error)"); await wait(900);
+    line("err", "Access to fetch at 'http://localhost:3000/api/recipes' from origin 'http://localhost:3001' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."); await wait(700);
+    line("err", "Uncaught (in promise) TypeError: Failed to fetch"); await wait(300);
+    $("#fetchNote").hidden = false;
+    btn.disabled = false; btn.textContent = "Nochmal ausführen"; mark("fetch");
+  });
+
+  /* ---------- 02 origin checker ---------- */
+  const pageOrigin = ["http", "localhost", "3001"];
+  const targets = [
+    [["http", "localhost", "3000"], "Der Port weicht ab: Die API auf 3000 ist für die Seite auf 3001 ein fremder Origin. Das ist der Fall bei WellDone."],
+    [["http", "localhost", "3001"], "Alle drei Teile sind gleich, nur der Pfad weicht ab. Der Pfad zählt nicht. Hierhin geht der Aufruf einer Server Action."],
+    [["https", "localhost", "3001"], "Nur das Protokoll weicht ab, und das reicht schon für einen anderen Origin."],
+    [["http", "127.0.0.1", "3001"], "127.0.0.1 zeigt auf denselben Rechner, aber der Host wird als Text verglichen: anderer Origin."],
+  ];
+  function showOrigin(i) {
+    const [t, text] = targets[i];
+    const cell = (v, cls) => `<div class="chipo ${cls}">${esc(v)}</div>`;
+    let h = '<div></div><div class="head">Protokoll</div><div class="head">Host</div><div class="head">Port</div>';
+    h += '<div class="lab">Seite</div>' + pageOrigin.map((v) => cell(v, "")).join("");
+    h += '<div class="lab">Ziel</div>' + t.map((v, k) => cell(v, v === pageOrigin[k] ? "same" : "diff")).join("");
+    $("#originGrid").innerHTML = h;
+    const same = t.every((v, k) => v === pageOrigin[k]);
+    const v = $("#originVerdict"); v.className = "verdict " + (same ? "ok" : "bad");
+    v.textContent = same ? "Gleicher Origin: keine CORS-Prüfung" : "Fremder Origin: CORS greift";
+    $("#originText").textContent = text;
+  }
+  seg($("#originSeg"), (v) => showOrigin(Number(v)));
+  showOrigin(0);
+
+  /* ---------- CORS simulator ---------- */
+  let sender = "browser", target = "3000";
+  seg($("#corsSender"), (v) => { sender = v; });
+  seg($("#corsTarget"), (v) => { target = v; });
+  $("#corsSend").addEventListener("click", async (e) => {
+    const btn = e.currentTarget; btn.disabled = true;
+    const ms = $$("#corsStage .machine"), stage = $("#corsStage"), p = $("#corsPacket"), wall = $("#corsWall");
+    const allow = $("#corsHeader").checked;
+    const v = $("#corsVerdict"), t = $("#corsText");
+    wall.style.opacity = 0; v.className = "verdict"; v.textContent = "Wird gesendet ..."; t.textContent = "";
+    const hd = $("#corsHeaders"); hd.hidden = true;
+    const showHeaders = (txt) => { hd.textContent = txt; hd.hidden = false; };
+    if (sender === "server") {
+      await travel(p, stage, ms[0], ms[1]);
+      await travel(p, stage, ms[1], ms[2]);
+      await travel(p, stage, ms[2], ms[1]);
+      await travel(p, stage, ms[1], ms[0]);
+      showHeaders("Browser → Next.js\nPOST /recipes/add  Origin: http://localhost:3001  (gleicher Origin)\n\nNext.js → API\nPOST /api/recipes  Host: localhost:3000\n(kein Origin-Header: kein Browser)\n\nAPI → Next.js\nHTTP/1.1 201 Created\n(kein CORS-Header nötig)");
+      v.textContent = "Erlaubt"; v.classList.add("ok");
+      t.textContent = "Die Seite schickt an ihren eigenen Origin (3001). Der Next.js-Server ruft die API auf. CORS ist eine Regel des Browsers und gilt zwischen zwei Servern nicht, mit oder ohne Header.";
+    } else if (target === "3001") {
+      await travel(p, stage, ms[0], ms[1]);
+      await travel(p, stage, ms[1], ms[0]);
+      showHeaders("Request\nPOST /recipes/add  Host: localhost:3001\nOrigin: http://localhost:3001\n\nResponse\nHTTP/1.1 200 OK\n(gleicher Origin: der Browser prüft nicht)");
+      v.textContent = "Erlaubt"; v.classList.add("ok");
+      t.textContent = "Gleicher Origin: Protokoll, Host und Port sind gleich. Der Browser gibt die Antwort weiter. Genau diesen Request verwendet eine Server Action.";
+    } else {
+      await travel(p, stage, ms[0], ms[2], 900);
+      if (allow) {
+        await travel(p, stage, ms[2], ms[0], 900);
+        showHeaders("Request\nPOST /api/recipes  Host: localhost:3000\nOrigin: http://localhost:3001\n\nResponse\nHTTP/1.1 201 Created\nAccess-Control-Allow-Origin: http://localhost:3001  ← das prüft der Browser");
+        v.textContent = "Erlaubt (CORS)"; v.classList.add("ok");
+        t.textContent = "Fremder Origin, aber die API schickt Access-Control-Allow-Origin. Das funktioniert, hat aber seinen Preis: cors-Middleware in der API, eine öffentliche API-Adresse und eine API, die vom Rechner jedes Benutzers erreichbar sein muss.";
+      } else {
+        wall.style.opacity = 1;
+        const sr = stage.getBoundingClientRect(), wr = wall.getBoundingClientRect();
+        await travel(p, stage, ms[2], ms[0], 600, { err: true, stopAt: wr.left - sr.left + 4 });
+        showHeaders("Request\nPOST /api/recipes  Host: localhost:3000\nOrigin: http://localhost:3001\n\nResponse\nHTTP/1.1 201 Created   ← Rezept gespeichert (FormData = simple request)\n(kein Access-Control-Allow-Origin)  ← Browser blockiert");
+        v.textContent = "Von der CORS-Policy blockiert"; v.classList.add("bad");
+        t.textContent = "Der FormData-POST hat die API erreicht und das Rezept angelegt. Der Browser verweigert der Seite nur die Antwort, weil Port 3000 ≠ 3001 und der Header fehlt. (Ein JSON-Body würde zuerst einen OPTIONS-Preflight auslösen; ohne CORS würde der POST dann gar nicht geschickt.)";
+      }
+    }
+    await wait(500); p.style.opacity = 0; btn.disabled = false; mark("cors");
+  });
+
+  /* ---------- 06 form lab ---------- */
+  let mode = "onsubmit";
+  const st = { error: null, details: [] };
+  let pending = false;
+  seg($("#submitSeg"), (v) => { mode = v; log(`Modus: ${v === "action" ? "<form action={formAction}>" : "onSubmit + preventDefault()"}`); });
+  function renderState() {
+    $("#stateBox").textContent = `state = ${JSON.stringify(st, null, 2)}\npending = ${pending}`;
+    $("#stateBox").classList.remove("flash"); void $("#stateBox").offsetWidth; $("#stateBox").classList.add("flash");
+    const btn = $("#miniSubmit");
+    btn.disabled = pending; btn.textContent = pending ? "Wird gespeichert ..." : "Rezept speichern";
+    const al = $("#miniAlert");
+    if (st.error) { al.hidden = false; al.innerHTML = `<strong>${esc(st.error)}</strong>${st.details.length ? "<ul>" + st.details.map((d) => `<li>${esc(d)}</li>`).join("") + "</ul>" : ""}`; }
+    else al.hidden = true;
+  }
+  function log(t, warn) {
+    const d = document.createElement("div"); d.textContent = t; if (warn) d.className = "warn";
+    const l = $("#miniLog"); l.appendChild(d); l.scrollTop = l.scrollHeight;
+  }
+  async function fakeAction(fd) {
+    await wait(1500);
+    if (!$("#apiUp").checked) return { error: "Die API ist nicht erreichbar.", details: [] };
+    if (!String(fd.get("title")).trim()) return { error: "Invalid recipe data", details: ["title is required"] };
+    return { redirect: "/recipes/4" };
+  }
+  $("#miniForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const withTransition = $("#useTransition").checked;
+    log(mode === "onsubmit" ? "onSubmit → preventDefault(), new FormData(form)" : "<form action> → React ruft formAction(formData) auf");
+    if (mode === "onsubmit" && !withTransition) {
+      log("Warnung: An async function with useActionState was called outside of a transition. pending bleibt false.", true);
+    } else { pending = true; }
+    renderState();
+    log("POST /recipes/add (Server Action) ...");
+    const res = await fakeAction(fd);
+    pending = false;
+    if (res.redirect) {
+      st.error = null; st.details = [];
+      log(`201 → revalidatePath("/recipes"), redirect("${res.redirect}")`);
+      renderState();
+      log("Jetzt würde die Seite auf /recipes/4 wechseln. (Simulation: Das Formular bleibt.)");
+    } else {
+      st.error = res.error; st.details = res.details;
+      log(`Rückgabe ${JSON.stringify(res)}`);
+      if (mode === "action") { form.reset(); $("#mTitle").value = ""; $("#mDesc").value = ""; $("#mIng").value = ""; log("React hat das Formular nach der Action zurückgesetzt: Alle Eingaben sind weg.", true); }
+      else log("Formular unverändert: Der Benutzer korrigiert nur den Titel.");
+      renderState();
+    }
+    mark("state");
+  });
+  renderState();
+
+  /* ---------- 08 quiz ---------- */
+  const quiz = [
+    ["Wo läuft der Code von createRecipe?", ["Im Browser, nachdem er heruntergeladen wurde", "Am Next.js-Server; der Browser hat nur eine Referenz", "In der API auf Port 3000"], 1, "Das JavaScript im Browser enthält nur die Action-ID und eine Hilfsfunktion, die den Aufruf schickt."],
+    ["Das Formular auf localhost:3001 ruft eine Server Action auf, die die API auf localhost:3000 aufruft. Die API hat keine CORS-Konfiguration. Was passiert?", ["Der Browser blockiert die Antwort", "Es funktioniert: Der Request an die API kommt vom Next.js-Server", "Next.js ergänzt den CORS-Header automatisch"], 1, "CORS ist eine Regel des Browsers. Zwischen zwei Servern gilt sie nicht."],
+    ["Welche Datei braucht \"use client\"?", ["app/recipes/add/page.tsx", "app/actions/recipes.ts", "app/components/AddRecipeForm.tsx"], 2, "Sie verwendet useState, useActionState und onSubmit. Die Seite bleibt eine Server Component."],
+    ["Warum muss redirect(...) außerhalb des try-Blocks stehen?", ["redirect wirft intern eine Ausnahme; catch würde die Weiterleitung verschlucken", "redirect ist async und braucht await", "try-Blöcke sind in Server Actions verboten"], 0, "Sonst wird das Rezept gespeichert, aber das Formular meldet \"Die API ist nicht erreichbar.\""],
+    ["Warum onSubmit + preventDefault() statt <form action={formAction}>?", ["action funktioniert nicht mit Server Actions", "Mit action setzt React das Formular auch nach einem Fehler zurück", "onSubmit ist schneller"], 1, "Nach einem Fehler der API wären alle Eingaben und das gewählte Bild weg."],
+    ["Der Button zeigt nie \"Wird gespeichert ...\". Was fehlt?", ["startTransition um formAction(formData)", "role=\"alert\"", "bodySizeLimit"], 0, "useActionState meldet pending nur für Aufrufe innerhalb einer Transition."],
+  ];
+  let quizRight = 0, quizAnswered = 0;
+  function buildQuiz() {
+    const box = $("#quizBox"); box.innerHTML = ""; quizRight = 0; quizAnswered = 0; $("#quizScore").textContent = `0 / ${quiz.length}`;
+    quiz.forEach(([q, answers, correct, why], qi) => {
+      const el = document.createElement("div"); el.className = "q card";
+      el.innerHTML = `<h3>${qi + 1}. ${esc(q)}</h3><div class="answers">${answers.map((a, ai) => `<button type="button" data-i="${ai}">${esc(a)}</button>`).join("")}</div><p class="explain" hidden></p>`;
+      el.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-i]"); if (!b || el.dataset.done) return;
+        el.dataset.done = "1"; quizAnswered++;
+        const ok = Number(b.dataset.i) === correct;
+        if (ok) quizRight++;
+        $$("button", el).forEach((x) => { x.disabled = true; if (Number(x.dataset.i) === correct) x.classList.add("correct"); });
+        if (!ok) b.classList.add("incorrect");
+        const ex = $(".explain", el); ex.hidden = false; ex.textContent = (ok ? "Richtig. " : "Nicht ganz. ") + why;
+        $("#quizScore").textContent = `${quizRight} / ${quiz.length}`;
+        if (quizAnswered === quiz.length) mark("quiz");
+      });
+      box.appendChild(el);
+    });
+  }
+  $("#quizReset").addEventListener("click", buildQuiz);
+  buildQuiz();
+})();
+</script>
+</body>
+</html>

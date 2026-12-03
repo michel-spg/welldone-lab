@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Testen · WellDone Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<script src="assets/theme.js"></script>
+<style>
+.pyramid { display: grid; gap: 8px; justify-items: center; align-content: center; padding: 18px 0; }
+.pyramid button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 12px; font-weight: 600; transition: border-color .2s, background .2s; }
+.pyramid button:hover { border-color: var(--accent); }
+.pyramid button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pyramid .l3 { width: 40%; } .pyramid .l2 { width: 65%; } .pyramid .l1 { width: 90%; }
+.facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; font-size: 0.93rem; }
+.facts dt { color: var(--muted); font-weight: 600; }
+.facts dd { margin: 0; }
+.timebar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.timebar i { display: block; height: 100%; background: var(--accent); width: 0; }
+.chain { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.chain div { border: 1px solid var(--line); border-radius: 6px; padding: 10px 8px; text-align: center; font-size: 0.82rem; font-weight: 600; background: var(--paper); transition: all .3s; min-width: 0; overflow-wrap: break-word; }
+.chain div small { display: block; font-weight: 400; font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+.chain div.real { border-color: var(--accent); }
+.chain div.fake { border: 2px dashed var(--signal); background: rgba(226, 160, 0, 0.12); }
+.chain div.fake small { color: var(--signal); }
+.chain div.unused { opacity: .35; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+.legend .lr::before { border: 1px solid var(--accent); }
+.legend .lf::before { border: 2px dashed var(--signal); background: rgba(226, 160, 0, 0.12); }
+.legend .lu::before { border: 1px solid var(--line); opacity: .5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Kapitel"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Einheit 07 · welldone-webapp</div>
+      <h1>Viele kleine Tests, <em>wenige große</em>.</h1>
+      <p class="lead">Ein Test ruft einen Teil der App auf und vergleicht das Ergebnis mit einer Erwartung. Vitest führt schnelle Unit-, Komponenten- und Integrationstests in Node.js aus, Playwright steuert einen echten Browser gegen die echte App und die echte API.</p>
+    </header>
+
+    <section id="levels" data-nav="Testebenen">
+      <div class="eyebrow"></div>
+      <h2>Testebenen</h2>
+      <p>Je weiter außen ein Test ansetzt, desto näher ist er an der Wirklichkeit, desto langsamer läuft er und desto schwerer findet man die Ursache, wenn er rot wird. Klicke jede Ebene an.</p>
+      <div class="grid2">
+        <div class="card pyramid" id="pyr">
+          <button type="button" class="l3" data-v="e2e" aria-pressed="false">End-to-end</button>
+          <button type="button" class="l2" data-v="int" aria-pressed="false">Integration</button>
+          <button type="button" class="l1" data-v="unit" aria-pressed="true">Unit und Komponente</button>
+        </div>
+        <div class="card" style="display:grid; gap:12px; align-content:start">
+          <dl class="facts" id="levelFacts"></dl>
+          <div><small style="color:var(--muted)">Zeit für einen Test</small><div class="timebar"><i id="levelBar"></i></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="where" data-nav="Welche Ebene?">
+      <div class="eyebrow"></div>
+      <h2>Welche Ebene für welchen Code?</h2>
+      <p>Ein Fehler soll auf der <strong>niedrigsten</strong> Ebene gefunden werden, auf der er sichtbar wird. Ordne den Code von WellDone zu.</p>
+      <div class="sorter" id="sorter"></div>
+      <div class="row"><span id="sortScore" class="mono"></span><button class="btn" id="sortReset" type="button">Neu starten</button></div>
+      <div class="note">Eine <code>async</code> Server Component lässt sich nicht mit <code>render(&lt;RecipesPage /&gt;)</code> rendern. Trick für Integrationstests: <code>render(await RecipesPage())</code>.</div>
+    </section>
+
+    <section id="standins" data-nav="Attrappen">
+      <div class="eyebrow"></div>
+      <h2>Attrappen: Was wird ersetzt?</h2>
+      <p>Damit ein Test nicht von einer laufenden API abhängt, werden Teile ersetzt. Faustregel: Ein Unit-Test ersetzt die <strong>direkten Nachbarn</strong>, ein Integrationstest nur die <strong>Außenwelt</strong>. Wähle ein Werkzeug.</p>
+      <div class="seg" role="group" aria-label="Werkzeug" id="toolSeg">
+        <button type="button" aria-pressed="true" data-v="stub">vi.stubGlobal("fetch")</button>
+        <button type="button" aria-pressed="false" data-v="mock">vi.mock("next/navigation")</button>
+        <button type="button" aria-pressed="false" data-v="fn">vi.fn()</button>
+        <button type="button" aria-pressed="false" data-v="msw">MSW</button>
+      </div>
+      <div class="card" style="display:grid; gap:12px">
+        <div class="chain" id="chain"></div>
+        <div class="legend"><span class="lr">echt</span><span class="lf">Attrappe</span><span class="lu">nicht erreicht</span></div>
+      </div>
+      <div class="grid2">
+        <pre id="toolCode"></pre>
+        <p id="toolText" style="font-size:0.93rem"></p>
+      </div>
+    </section>
+
+    <section id="aaa" data-nav="Arrange, Act, Assert">
+      <div class="eyebrow"></div>
+      <h2>Arrange, Act, Assert</h2>
+      <p>Jeder Test hat drei Teile: vorbereiten, eine Sache tun, prüfen. Ordne die Zeilen zu.</p>
+      <div class="sorter" id="aaaSorter"></div>
+      <div class="row"><span id="aaaScore" class="mono"></span><button class="btn" id="aaaReset" type="button">Neu starten</button></div>
+    </section>
+
+    <section id="mutate" data-nav="Tests fehlschlagen lassen">
+      <div class="eyebrow"></div>
+      <h2>Tests fehlschlagen lassen</h2>
+      <p>Ein Test, der nie rot wird, beweist nichts. Baue einen Fehler in die App ein und starte die Tests. Welche Ebene meldet ihn?</p>
+      <div class="seg" role="group" aria-label="Änderung" id="mutSeg">
+        <button type="button" aria-pressed="true" data-v="0">getRecipe: if (false) statt 404-Prüfung</button>
+        <button type="button" aria-pressed="false" data-v="1">createRecipe: true statt image.size &gt; 0</button>
+        <button type="button" aria-pressed="false" data-v="2">RecipeGrid: Link auf /recipe/${recipe.id}</button>
+        <button type="button" aria-pressed="false" data-v="3">AddRecipeForm: action={formAction} statt onSubmit</button>
+      </div>
+      <div class="row"><button class="btn primary" id="mutRun" type="button">npm run test:run &amp;&amp; npm run test:e2e</button></div>
+      <div class="terminal" id="mutTerm" style="min-height:180px"><div class="dim">$</div></div>
+      <p id="mutText" style="font-size:0.93rem"></p>
+    </section>
+
+    <section id="quiz" data-nav="Teste dich">
+      <div class="eyebrow"></div>
+      <h2>Teste dich</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Nochmal</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, esc, seg, mark } = Lab;
+  Lab.page({ unit: "07" });
+  const T = {
+ "vitest": 45,
+ "e2e": 10,
+ "levelUnit": "gibt bei 404 null zurück",
+ "stub": "const fetchMock = vi.fn();\nfunction mockFetch(response: Response) {\n  fetchMock.mockResolvedValue(response);\n  vi.stubGlobal(\"fetch\", fetchMock);\n}\nafterEach(() => vi.unstubAllGlobals());\n\nmockFetch(jsonResponse({ error: \"Recipe not found\" }, 404));\nexpect(await getRecipe(\"999\")).toBeNull();",
+ "mock": "import { revalidatePath } from \"next/cache\";\nimport { redirect } from \"next/navigation\";\n\nvi.mock(\"next/cache\", () => ({ revalidatePath: vi.fn() }));\nvi.mock(\"next/navigation\", () => ({\n  redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`); }),\n}));\n\nawait expect(createRecipe(initialState, validForm())).rejects.toThrow(\"NEXT_REDIRECT:/recipes/7\");\nexpect(revalidatePath).toHaveBeenCalledWith(\"/recipes\");\nexpect(redirect).toHaveBeenCalledWith(\"/recipes/7\");",
+ "mockText": "Ersetzt ganze Module für die ganze Testdatei. vi.mock wird an den Anfang der Datei gehoben; die Attrappen entstehen direkt in der Fabrikfunktion, die Imports liefern dann diese Attrappen. Das falsche redirect wirft wie das echte, Code danach kann also nie laufen.",
+ "fn": "vi.mock(\"../../app/actions/recipes\", () => ({ createRecipe: vi.fn() }));\nconst createRecipeMock = vi.mocked(createRecipe);\n\ncreateRecipeMock.mockResolvedValue({ error: \"Validation failed\", details: [\"title is required\"] });\nrender(<AddRecipeForm />);\nawait user.click(screen.getByRole(\"button\", { name: \"Rezept speichern\" }));\nexpect(await screen.findByRole(\"alert\")).toHaveTextContent(\"title is required\");",
+ "msw": "// tests/mocks/handlers.ts\nhttp.get(`${API_URL}/api/recipes`, () => HttpResponse.json(recipes)),\n\n// vitest.setup.ts\nbeforeAll(() => server.listen({ onUnhandledFrame: \"error\" }));\n\nrender(await RecipesPage());\nexpect(screen.getAllByRole(\"link\", { name: \"Details\" })).toHaveLength(3);",
+ "aaaArrange": "mockFetch(jsonResponse(recipes))",
+ "aaaAssert": "expect(result[0].imagePath).toBe(`${API_URL}/images/uploads/porridge.jpg`)",
+ "muts": [
+  {
+   "red": [
+    [
+     "unit",
+     "lib-recipes.test.ts › gibt bei 404 null zurück"
+    ],
+    [
+     "int",
+     "recipe-detail-page.integration.test.tsx › löst notFound() aus, wenn die API 404 liefert"
+    ]
+   ],
+   "text": "Unit- und Integrationstest werden rot. Der Unit-Test zeigt direkt auf getRecipe."
+  },
+  {
+   "red": [
+    [
+     "unit",
+     "create-recipe.test.ts › sendet keine leere Bilddatei mit"
+    ]
+   ],
+   "text": "Nur der Unit-Test merkt es: Das leere Dateifeld wird jetzt mitgeschickt. Keine andere Ebene prüft dieses Detail."
+  },
+  {
+   "red": [
+    [
+     "comp",
+     "RecipeGrid.test.tsx › verlinkt jede Karte auf die Detailseite"
+    ],
+    [
+     "e2e",
+     "recipes.spec.ts › Details öffnet die Detailseite des Rezepts und führt zurück"
+    ]
+   ],
+   "text": "Komponententest und E2E-Test. Der Komponententest ist schneller und nennt die Komponente; der E2E-Test landet auf einer 404-Seite."
+  },
+  {
+   "red": [
+    [
+     "comp",
+     "AddRecipeForm.test.tsx › zeigt Fehler und Details an und behält die Eingaben"
+    ],
+    [
+     "int",
+     "add-recipe.integration.test.tsx › behält die Eingaben nach einem Fehler"
+    ],
+    [
+     "e2e",
+     "add-recipe.spec.ts › zeigt die Fehlermeldung der API und behält die Eingaben"
+    ]
+   ],
+   "text": "Drei Ebenen werden rot: React setzt das Formular nach der Action zurück, die Eingaben sind nach dem Fehler weg."
+  }
+ ]
+};
+
+  /* ---------- Ebenen ---------- */
+  const levels = {
+    unit: [["Frage", "Verhält sich diese eine Funktion oder Komponente richtig?"], ["Läuft in", "Node.js mit jsdom, alles andere ersetzt"], ["Tempo", "Millisekunden, sehr viele möglich"], ["Werkzeug", "Vitest + Testing Library"], ["Beispiel", T.levelUnit]],
+    int: [["Frage", "Arbeiten mehrere Teile richtig zusammen?"], ["Läuft in", "Node.js mit jsdom, nur das Netzwerk ersetzt (MSW)"], ["Tempo", "Zehntelsekunden"], ["Werkzeug", "Vitest + MSW"], ["Beispiel", "Formular + Server Action + Netzwerk"]],
+    e2e: [["Frage", "Funktioniert die App für einen Benutzer, vom Klick bis zur Datenbank?"], ["Läuft in", "echtem Browser, echter WebApp, echter API"], ["Tempo", "Sekunden, wenige Tests"], ["Werkzeug", "Playwright"], ["Beispiel", "Rezept anlegen und auf seine Seite weitergeleitet werden"]],
+  };
+  const widths = { unit: 4, int: 22, e2e: 100 };
+  const seenLv = new Set();
+  function showLevel(k) {
+    seenLv.add(k);
+    $$("#pyr button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === k)));
+    $("#levelFacts").innerHTML = levels[k].map(([t, d]) => `<dt>${t}</dt><dd>${esc(d)}</dd>`).join("");
+    const bar = $("#levelBar"); bar.style.width = "0"; bar.animate([{ width: "0%" }, { width: widths[k] + "%" }], { duration: Lab.reduce ? 1 : 700, fill: "forwards", easing: "ease-out" });
+    if (seenLv.size === 3) mark("levels");
+  }
+  $("#pyr").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showLevel(b.dataset.v); });
+  showLevel("unit");
+
+  /* ---------- welche Ebene ---------- */
+  Lab.sorter($("#sorter"), $("#sortScore"), $("#sortReset"), [
+    ["getRecipes / getRecipe in app/lib/recipes.ts", "unit", "Nur fetch wird ersetzt."],
+    ["Server Action createRecipe: was an die API geschickt wird", "unit", "revalidatePath und redirect werden ersetzt; sie funktionieren nur am Next.js-Server."],
+    ["RecipeGrid, Header", "comp", "Normale Komponenten ohne async: direkt rendern."],
+    ["AddRecipeForm: Zeilen, pending, Fehlermeldung", "comp", "Die Server Action wird ersetzt."],
+    ["app/recipes/page.tsx mit Daten und Fehlern der API", "int", "async Server Component, nur die API wird ersetzt."],
+    ["Formular + Server Action + Netzwerk zusammen", "int", "Nur die API wird durch MSW ersetzt."],
+    ["Weiterleitung nach dem Speichern", "e2e", "Braucht echtes Routing und einen echten Server."],
+    ["404-Seite, Menü, Bilder", "e2e", "Layout und Navigation gibt es nur in der echten App."],
+  ], [["unit", "Unit"], ["comp", "Komponente"], ["int", "Integration"], ["e2e", "E2E"]], () => mark("where"));
+
+  /* ---------- Attrappen ---------- */
+  const parts = [["Test", "*.test.ts"], ["Getesteter Code", ""], ["Nachbarmodule", "next/navigation"], ["fetch", "global"], ["Netzwerk", "HTTP"], ["API", "localhost:3000"]];
+  const tools = {
+    stub: { under: "getRecipe()", states: ["real", "real", "unused", "fake", "unused", "unused"], code: T.stub, text: "Das globale fetch wird durch eine Funktion ersetzt, deren Ergebnis der Test festlegt. Nichts verlässt den Prozess. Typisch für Unit-Tests von app/lib/recipes.ts." },
+    mock: { under: "createRecipe()", states: ["real", "real", "fake", "fake", "unused", "unused"], code: T.mock, text: T.mockText },
+    fn: { under: "<AddRecipeForm />", states: ["real", "real", "fake", "unused", "unused", "unused"], code: T.fn, text: "Eine Attrappe, die sich ihre Aufrufe merkt (toHaveBeenCalledWith) und zurückgibt, was der Test will. Hier vertritt sie die Server Action in einem Komponententest." },
+    msw: { under: "Seite + Action", states: ["real", "real", "real", "real", "fake", "unused"], code: T.msw, text: "MSW ersetzt fetch nicht: Der Code ruft das echte fetch auf, MSW fängt den Request in der Netzwerkschicht ab und antwortet. Nur die Außenwelt wird ersetzt: Integrationstest." },
+  };
+  const seenTool = new Set();
+  function showTool(k) {
+    seenTool.add(k);
+    const t = tools[k];
+    $("#chain").innerHTML = parts.map(([n, s], i) => `<div class="${t.states[i]} swap">${esc(n)}<small>${esc(i === 1 ? t.under : t.states[i] === "fake" ? "Attrappe" : s)}</small></div>`).join("");
+    $("#toolCode").textContent = t.code; $("#toolText").textContent = t.text;
+    if (seenTool.size === 4) mark("standins");
+  }
+  seg($("#toolSeg"), showTool); showTool("stub");
+
+  /* ---------- AAA ---------- */
+  Lab.sorter($("#aaaSorter"), $("#aaaScore"), $("#aaaReset"), [
+    [T.aaaArrange, "arrange", "Legt fest, was fetch zurückgibt."],
+    ["const result = await getRecipes()", "act", "Die eine Sache, die der Test tut."],
+    [T.aaaAssert, "assert", "Prüft die Erwartung."],
+    ["render(<AddRecipeForm />)", "arrange", "Bringt die Komponente auf den (jsdom-)Bildschirm."],
+    ['await user.click(screen.getByRole("button", { name: "+ Zutat" }))', "act", "Die Benutzeraktion, um die es geht."],
+    ['expect(screen.getAllByPlaceholderText("Zutat")).toHaveLength(2)', "assert", "Eine Zeile mehr als vorher."],
+  ], [["arrange", "Arrange"], ["act", "Act"], ["assert", "Assert"]], () => mark("aaa"));
+
+  /* ---------- Mutationen ---------- */
+  let mutKey = 0; const ranMut = new Set();
+  seg($("#mutSeg"), (v) => { mutKey = Number(v); $("#mutTerm").innerHTML = '<div class="dim">$</div>'; $("#mutText").textContent = ""; });
+  $("#mutRun").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true; ranMut.add(mutKey);
+    const m = T.muts[mutKey];
+    const lines = [["in", "$ npm run test:run"], ["dim", " RUN  vitest run"]];
+    const vitestRed = m.red.filter(([l]) => l !== "e2e");
+    for (const [, n] of vitestRed) lines.push(["err", ` ✕ ${n}`]);
+    lines.push([vitestRed.length ? "err" : "ok", ` Tests  ${vitestRed.length ? vitestRed.length + " failed | " : ""}${T.vitest - vitestRed.length} passed (${T.vitest})`]);
+    lines.push(["in", "$ npm run test:e2e"], ["dim", ` Running ${T.e2e} tests using 1 worker`]);
+    const e2eRed = m.red.filter(([l]) => l === "e2e");
+    for (const [, n] of e2eRed) lines.push(["err", ` ✘ ${n}`]);
+    lines.push([e2eRed.length ? "err" : "ok", ` ${e2eRed.length ? e2eRed.length + " failed, " : ""}${T.e2e - e2eRed.length} passed`]);
+    await Lab.typeLines($("#mutTerm"), lines, 280);
+    $("#mutText").textContent = m.text + " Die Änderung danach wieder rückgängig machen!";
+    b.disabled = false; if (ranMut.size >= 3) mark("mutate");
+  });
+
+  /* ---------- Quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["Welcher Test prüft die Weiterleitung auf /recipes/4 nach dem Speichern?", ["Unit-Test von createRecipe", "Komponententest", "E2E-Test"], 2, "Echtes Routing gibt es nur in der echten App."],
+    ["Was ersetzt MSW?", ["fetch selbst", "Die API: Requests werden in der Netzwerkschicht abgefangen", "Die Komponente"], 1, "Der getestete Code behält sein echtes fetch."],
+    ["Warum reicht jsdom für einen Test der 404-Seite nicht?", ["jsdom hat kein DOM", "jsdom hat kein Layout, kein Routing und keine Navigation", "jsdom ist zu langsam"], 1, "Das gehört in einen E2E-Test."],
+    ["Wie rendert man eine async Server Component in Vitest?", ["render(<RecipesPage />)", "render(await RecipesPage())", "Das geht nicht"], 1, "Wie eine Funktion aufrufen, auf das Element warten, rendern."],
+    ["Ein Unit-Test von createRecipe ersetzt ...", ["nur die API", "redirect, revalidatePath und fetch", "nichts"], 1, "Unit-Tests ersetzen die direkten Nachbarn."],
+    ["Warum baut man absichtlich einen Fehler in die App ein?", ["Damit der Build fehlschlägt", "Ein Test, der nie rot wird, beweist nichts", "Damit die Tests schneller laufen"], 1, "Danach die Änderung rückgängig machen."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>

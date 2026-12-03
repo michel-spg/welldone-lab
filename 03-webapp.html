@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · WebApp + API · WellDone Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<script src="assets/theme.js"></script>
+<style>
+.nest { border: 1px dashed var(--muted); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
+.nest > .lbl { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.nest .bar2 { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; background: var(--card); font-size: 0.85rem; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.nest .bar2 small { font-family: var(--font-mono); color: var(--muted); font-size: 0.72rem; }
+.nest .pagebox { border: 2px solid var(--accent); border-radius: 6px; padding: 12px; min-height: 120px; display: grid; gap: 6px; align-content: start; background: var(--paper); }
+.nest .pagebox.nf { border-color: var(--danger); }
+.nest .pagebox .file { all: unset; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+.nest .pagebox.nf .file { color: var(--danger); }
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cards3 i { height: 40px; border-radius: 4px; background: var(--accent-soft); border: 1px solid var(--accent); }
+.badge-same { font-size: 0.7rem; font-family: var(--font-mono); color: var(--accent); }
+.badge-new { font-size: 0.7rem; font-family: var(--font-mono); color: var(--signal); }
+.patt { display: grid; grid-template-columns: 90px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.patt .head { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; text-align: center; }
+.patt .lab2 { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.chipo { font-family: var(--font-mono); font-size: 0.8rem; padding: 6px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); text-align: center; overflow-wrap: anywhere; }
+.chipo.same { border-color: var(--accent); color: var(--accent); }
+.chipo.diff { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+pre .run { background: rgba(55, 148, 255, 0.25); display: inline-block; width: 100%; }
+pre .stop { background: rgba(244, 135, 113, 0.25); display: inline-block; width: 100%; }
+.env { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .env { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Kapitel"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Einheit 03 · welldone-webapp</div>
+      <h1>Ordner = URL, Funktion = <em>Komponente</em>.</h1>
+      <p class="lead">Das WellDone-Frontend mit dem Next.js App Router: drei Seiten, ein gemeinsames Layout, Daten werden am Server geladen. Zuerst aus einer lokalen JSON-Datei, dann von der laufenden API, ohne dass sich eine einzige Seite ändert.</p>
+    </header>
+
+    <section id="layout" data-nav="Layout und Seiten">
+      <div class="eyebrow"></div>
+      <h2>Layout und Seiten</h2>
+      <p><code>app/layout.tsx</code> zeichnet Header und Footer um jede Seite; die Seite der aktuellen URL kommt als <code>children</code> herein. Die Ordner unter <code>app/</code> bestimmen die URLs. Wähle eine URL.</p>
+      <div class="seg" role="group" aria-label="URL" id="urlSeg">
+        <button type="button" aria-pressed="true" data-v="home">/</button>
+        <button type="button" aria-pressed="false" data-v="list">/recipes</button>
+        <button type="button" aria-pressed="false" data-v="detail">/recipes/2</button>
+        <button type="button" aria-pressed="false" data-v="nf">/recipes/99</button>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="nest">
+            <span class="lbl">app/layout.tsx · &lt;html&gt;&lt;body&gt;</span>
+            <div class="bar2"><span>Start · Rezepte</span><small>components/Header.tsx</small></div>
+            <div class="pagebox" id="pageBox"></div>
+            <div class="bar2"><span>© 2026 WellDone</span><small>components/Footer.tsx</small></div>
+          </div>
+        </div>
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <pre id="pageCode"></pre>
+          <p id="pageText" style="font-size:0.93rem"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="source" data-nav="JSON-Datei → API">
+      <div class="eyebrow"></div>
+      <h2>Von der JSON-Datei zur API</h2>
+      <p>Der ganze Datenzugriff steckt in <code>app/lib/recipes.ts</code>. Die Seiten rufen nur <code>getRecipes()</code> und <code>getRecipe(id)</code> auf. Wechsle die Quelle und lade die Liste: Es ändert sich nur eine Datei.</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Quelle" id="srcSeg">
+          <button type="button" aria-pressed="true" data-v="json">Vorher: data/recipes.json</button>
+          <button type="button" aria-pressed="false" data-v="api">Jetzt: welldone-api</button>
+        </div>
+        <button class="btn primary" id="srcPlay" type="button">/recipes laden</button>
+      </div>
+      <div class="card">
+        <div class="lane h" id="srcLane">
+          <div class="wire"></div>
+          <div class="station" data-s="page"><b>recipes/page.tsx</b><small>await getRecipes()</small><br><span class="badge-same">unverändert</span></div>
+          <div class="station" data-s="lib"><b>lib/recipes.ts</b><small id="libSub">readFile(...)</small><br><span class="badge-new">die einzige Änderung</span></div>
+          <div class="station" data-s="src"><b id="srcName">data/recipes.json</b><small id="srcSub">Datei in der WebApp</small></div>
+          <div class="packet" id="srcPacket"></div>
+        </div>
+      </div>
+      <pre id="libCode"></pre>
+    </section>
+
+    <section id="images" data-nav="Bilder von der API">
+      <div class="eyebrow"></div>
+      <h2>Bilder von der API</h2>
+      <p>Die API speichert nur den Pfad <code>/images/x.jpg</code>. <code>withImageUrl</code> macht daraus eine vollständige URL, und <code>next/image</code> lädt nur URLs, die zu <code>remotePatterns</code> in <code>next.config.ts</code> passen. Prüfe einige URLs gegen das Muster.</p>
+<pre><code>images: {
+  remotePatterns: [{ protocol: "http", hostname: "localhost", port: "3000", pathname: "/images/**" }],
+}</code></pre>
+      <div class="seg" role="group" aria-label="Bild-URL" id="imgSeg">
+        <button type="button" aria-pressed="true" data-v="0">http://localhost:3000/images/pancakes.jpg</button>
+        <button type="button" aria-pressed="false" data-v="1">http://localhost:3000/uploads/x.jpg</button>
+        <button type="button" aria-pressed="false" data-v="2">https://localhost:3000/images/x.jpg</button>
+        <button type="button" aria-pressed="false" data-v="3">http://localhost:4000/images/x.jpg</button>
+        <button type="button" aria-pressed="false" data-v="4">http://cdn.example.com/images/x.jpg</button>
+      </div>
+      <div class="card" style="display:grid; gap:12px">
+        <div class="patt" id="pattGrid"></div>
+        <div class="verdict" id="imgVerdict"></div>
+        <p id="imgText" style="font-size:0.93rem"></p>
+      </div>
+    </section>
+
+    <section id="errors" data-nav="Wenn fetch schiefgeht">
+      <div class="eyebrow"></div>
+      <h2>Wenn <code>fetch</code> schiefgeht</h2>
+      <p><code>fetch</code> wirft nur bei <strong>Netzwerkfehlern</strong>. Ein <code>404</code> oder <code>500</code> ist eine normale Antwort, deshalb prüft der Code <code>res.status</code> und <code>res.ok</code>. Wähle, was die API tut, wenn <code>/recipes/2</code> geöffnet wird.</p>
+      <div class="seg" role="group" aria-label="Antwort der API" id="errSeg">
+        <button type="button" aria-pressed="true" data-v="ok">200 Rezept</button>
+        <button type="button" aria-pressed="false" data-v="nf">404 nicht gefunden</button>
+        <button type="button" aria-pressed="false" data-v="err">500 Serverfehler</button>
+        <button type="button" aria-pressed="false" data-v="down">API gestoppt</button>
+      </div>
+      <div class="grid2">
+        <pre id="errCode"></pre>
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <strong id="errTitle"></strong>
+          <p id="errText" style="font-size:0.93rem"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="env" data-nav="API_URL in .env.local">
+      <div class="eyebrow"></div>
+      <h2><code>API_URL</code> in <code>.env.local</code></h2>
+      <p>Die Adresse der API gehört nicht in den Code. Next.js liest <code>.env.local</code> beim Start. Der Name entscheidet, wer den Wert sehen kann. Vergleiche.</p>
+      <div class="seg" role="group" aria-label="Name der Variablen" id="envSeg">
+        <button type="button" aria-pressed="true" data-v="server">API_URL=http://localhost:3000</button>
+        <button type="button" aria-pressed="false" data-v="public">NEXT_PUBLIC_API_URL=http://localhost:3000</button>
+      </div>
+      <div class="env" id="envBox"></div>
+      <div class="note">Nach einer Änderung an <code>.env.local</code> muss <code>npm run dev</code> neu gestartet werden: Die Datei wird nur beim Start gelesen. Sie steht in der <code>.gitignore</code> (<code>.env*</code>) und wird nicht eingecheckt.</div>
+    </section>
+
+    <section id="quiz" data-nav="Teste dich">
+      <div class="eyebrow"></div>
+      <h2>Teste dich</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Nochmal</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, wait, esc, seg, mark } = Lab;
+  Lab.page({ unit: "03" });
+
+  /* ---------- layout ---------- */
+  const pages = {
+    home: ["app/page.tsx", "<h2 style='font-size:1.1rem'>Gib deinem Training den richtigen Treibstoff.</h2><p style='font-size:0.85rem;color:var(--muted)'>Button: Rezepte ansehen</p>", `export default function Home() {\n  return ( ... <Link href="/recipes">Rezepte ansehen</Link> ... );\n}`, "app/page.tsx ist die Seite für /. Layout, Header und Footer bleiben beim Navigieren bestehen."],
+    list: ["app/recipes/page.tsx", "<p style='font-size:0.9rem'>Rezepte: 3</p><div class='cards3'><i></i><i></i><i></i></div>", `export default async function RecipesPage() {\n  const recipes = await getRecipes();\n  return <RecipeGrid recipes={recipes} />;\n}`, "Eine async Server Component: Sie wartet direkt mit await auf die Daten. Kein useEffect, kein Laden im Browser."],
+    detail: ["app/recipes/[id]/page.tsx", "<h2 style='font-size:1.1rem'>Pancakes</h2><p style='font-size:0.85rem;color:var(--muted)'>params = { id: \"2\" }</p>", `type RecipeDetailProps = { params: Promise<{ id: string }> };\n\nexport default async function RecipeDetailPage({ params }: RecipeDetailProps) {\n  const { id } = await params;          // "2", ein String\n  const recipe = await getRecipe(id);\n  if (!recipe) notFound();\n  ...\n}`, "Der Ordnername [id] wird zum Schlüssel in params. params ist ein Promise und muss mit await gelesen werden."],
+    nf: ["notFound() → 404", "<h2 style='font-size:1.1rem'>404</h2><p style='font-size:0.85rem;color:var(--muted)'>This page could not be found.</p>", `const recipe = await getRecipe("99");   // null\nif (!recipe) {\n  notFound();   // zeigt die 404-Seite, kehrt nie zurück\n}`, "getRecipe liefert für eine unbekannte id null: ein erwartetes Ergebnis. notFound() macht daraus eine 404. Header und Footer bleiben stehen."],
+  };
+  const seenPages = new Set();
+  function showPage(k) {
+    seenPages.add(k);
+    const [file, html, code, text] = pages[k];
+    const box = $("#pageBox"); box.className = "pagebox swap" + (k === "nf" ? " nf" : "");
+    box.innerHTML = `<span class="file">children = ${esc(file)}</span>${html}`;
+    $("#pageCode").textContent = code; $("#pageText").textContent = text;
+    if (seenPages.size === 4) mark("layout");
+  }
+  seg($("#urlSeg"), showPage); showPage("home");
+
+  /* ---------- source switch ---------- */
+  const libCode = {
+    json: `// app/lib/recipes.ts (vorher)
+const file = path.join(process.cwd(), "data", "recipes.json");
+
+export async function getRecipes(): Promise<Recipe[]> {
+  return JSON.parse(await readFile(file, "utf-8")) as Recipe[];
+}`,
+    api: `// app/lib/recipes.ts (jetzt)
+export const API_URL = process.env.API_URL ?? "http://localhost:3000";
+
+export async function getRecipes(): Promise<Recipe[]> {
+  const res = await fetch(\`\${API_URL}/api/recipes\`, { cache: "no-store" });
+  if (!res.ok) throw new Error(\`Failed to load recipes (HTTP \${res.status})\`);
+  const recipes = (await res.json()) as Recipe[];
+  return recipes.map(withImageUrl);
+}`,
+  };
+  let src = "json"; const played = new Set();
+  function showSrc() {
+    $("#libCode").textContent = libCode[src];
+    $("#libSub").textContent = src === "json" ? "readFile(data/recipes.json)" : "fetch(API_URL + \"/api/recipes\")";
+    $("#srcName").textContent = src === "json" ? "data/recipes.json" : "welldone-api";
+    $("#srcSub").textContent = src === "json" ? "Kopie der Daten in der WebApp" : "localhost:3000 · eine einzige Datenquelle";
+  }
+  seg($("#srcSeg"), (v) => { src = v; showSrc(); });
+  showSrc();
+  $("#srcPlay").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const lane = $("#srcLane"), p = $("#srcPacket"), s = (k) => $(`#srcLane .station[data-s="${k}"]`);
+    const order = ["page", "lib", "src", "lib", "page"];
+    $$("#srcLane .station").forEach((x) => x.classList.remove("active")); s("page").classList.add("active");
+    for (let i = 1; i < order.length; i++) {
+      await Lab.travel(p, lane, s(order[i - 1]), s(order[i]), 650);
+      $$("#srcLane .station").forEach((x) => x.classList.remove("active")); s(order[i]).classList.add("active");
+      await wait(350);
+    }
+    await wait(400); p.style.opacity = 0; b.disabled = false;
+    played.add(src); if (played.size === 2) mark("source");
+  });
+
+  /* ---------- images ---------- */
+  const pattern = ["http", "localhost", "3000", "/images/**"];
+  const urls = [
+    [["http", "localhost", "3000", "/images/pancakes.jpg"], "Passt in jedem Teil. withImageUrl hat genau diese URL aus imagePath \"/images/pancakes.jpg\" gebaut."],
+    [["http", "localhost", "3000", "/uploads/x.jpg"], "Der Pfad liegt außerhalb von /images/**. Next.js verweigert das Bild: Invalid src prop ... is not configured under images."],
+    [["https", "localhost", "3000", "/images/x.jpg"], "Das Protokoll weicht ab. Wenn die API auf einen öffentlichen HTTPS-Host umzieht, muss sich das Muster mit ändern."],
+    [["http", "localhost", "4000", "/images/x.jpg"], "Der Port weicht ab. Das Muster nennt ausdrücklich Port 3000."],
+    [["http", "cdn.example.com", "3000", "/images/x.jpg"], "Fremder Host. remotePatterns ist eine Erlaubnisliste, damit die App nicht als Bild-Proxy missbraucht werden kann."],
+  ];
+  const tried = new Set();
+  function showImg(i) {
+    tried.add(i);
+    const [u, text] = urls[i];
+    const match = (k) => k === 3 ? u[3].startsWith("/images/") : u[k] === pattern[k];
+    let h = '<div></div><div class="head">Protokoll</div><div class="head">Host</div><div class="head">Port</div><div class="head">Pfad</div>';
+    h += '<div class="lab2">Muster</div>' + pattern.map((v) => `<div class="chipo">${esc(v)}</div>`).join("");
+    h += '<div class="lab2">URL</div>' + u.map((v, k) => `<div class="chipo ${match(k) ? "same" : "diff"}">${esc(v)}</div>`).join("");
+    $("#pattGrid").innerHTML = h;
+    const ok = u.every((_, k) => match(k));
+    const v = $("#imgVerdict"); v.className = "verdict " + (ok ? "ok" : "bad"); v.textContent = ok ? "Erlaubt: next/image lädt das Bild" : "Von next/image blockiert";
+    $("#imgText").textContent = text;
+    if (tried.size >= 3) mark("images");
+  }
+  seg($("#imgSeg"), (v) => showImg(Number(v))); showImg(0);
+
+  /* ---------- fetch errors ---------- */
+  const errLines = [
+    "export async function getRecipe(id: string): Promise<Recipe | null> {",
+    "  const res = await fetch(`${API_URL}/api/recipes/${encodeURIComponent(id)}`, { cache: \"no-store\" });",
+    "  if (res.status === 404) {",
+    "    return null;",
+    "  }",
+    "  if (!res.ok) {",
+    "    throw new Error(`Failed to load recipe ${id} (HTTP ${res.status})`);",
+    "  }",
+    "  return withImageUrl((await res.json()) as Recipe);",
+    "}",
+  ];
+  const errCases = {
+    ok: { run: [1, 2, 5, 8], stop: -1, title: "Detailseite mit dem Rezept", text: "res.ok ist true für 200–299. Das Rezept kommt mit der vollständigen Bild-URL zurück." },
+    nf: { run: [1, 2, 3], stop: -1, title: "null → notFound() → 404-Seite", text: "Ein 404 ist eine normale Antwort: fetch wirft nicht. Die Funktion liefert null, und die Seite ruft notFound() auf." },
+    err: { run: [1, 2, 5, 6], stop: 6, title: "Fehler geworfen → Fehlerseite von Next.js", text: "500 ist nicht ok. Der geworfene Error erreicht die Server Component, und Next.js zeigt seine Fehlerseite (oder deine error.tsx)." },
+    down: { run: [1], stop: 1, title: "fetch wirft TypeError: fetch failed", text: "Erst jetzt wirft fetch selbst: Auf Port 3000 hört niemand. Ohne try/catch erscheint ebenfalls die Fehlerseite." },
+  };
+  const seenErr = new Set();
+  function showErr(k) {
+    seenErr.add(k);
+    const c = errCases[k];
+    $("#errCode").innerHTML = errLines.map((l, i) => i === c.stop ? `<span class="stop">${esc(l)}</span>` : c.run.includes(i) ? `<span class="run">${esc(l)}</span>` : esc(l)).join("\n");
+    $("#errTitle").textContent = c.title; $("#errText").textContent = c.text;
+    if (seenErr.size === 4) mark("errors");
+  }
+  seg($("#errSeg"), showErr); showErr("ok");
+
+  /* ---------- env ---------- */
+  const envs = {
+    server: [["Server Component / lib/recipes.ts", "✓ process.env.API_URL", "ok"], ["JavaScript im Browser", "✕ nicht enthalten", "ok"], ["Wer kann die Adresse lesen?", "nur der Next.js-Server", "ok"]],
+    public: [["Server Component / lib/recipes.ts", "✓ process.env.NEXT_PUBLIC_API_URL", "ok"], ["JavaScript im Browser", "✓ Wert wird ins JavaScript kopiert", "bad"], ["Wer kann die Adresse lesen?", "jeder Besucher, in den DevTools", "bad"]],
+  };
+  const seenEnv = new Set();
+  function showEnv(k) {
+    seenEnv.add(k);
+    $("#envBox").innerHTML = envs[k].map(([t, v, c]) => `<div class="card swap" style="display:grid; gap:6px"><small style="color:var(--muted)">${esc(t)}</small><b class="${c}">${esc(v)}</b></div>`).join("");
+    if (seenEnv.size === 2) mark("env");
+  }
+  seg($("#envSeg"), showEnv); showEnv("server");
+
+  /* ---------- quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["Welche Datei zeichnet den Header um jede Seite?", ["app/page.tsx", "app/layout.tsx", "app/components/Header.tsx allein"], 1, "layout.tsx bindet Header und Footer ein und zeichnet die Seite als children."],
+    ["Was liefert const { id } = await params für /recipes/2?", ["Die Zahl 2", "Den String \"2\"", "Das Rezept"], 1, "Routenparameter sind immer Strings."],
+    ["Die Quelle wechselt von der JSON-Datei zur API. Welche Dateien ändern sich?", ["Alle Seiten", "Nur app/lib/recipes.ts (plus Konfiguration)", "RecipeGrid und die Detailseite"], 1, "Die Seiten verwenden nur getRecipes() und getRecipe(); deren Signatur bleibt gleich."],
+    ["Die API antwortet mit 500. Was macht fetch?", ["Es wirft einen Fehler", "Es liefert eine Response mit res.ok === false", "Es liefert null"], 1, "fetch wirft nur bei Netzwerkfehlern."],
+    ["Warum API_URL und nicht NEXT_PUBLIC_API_URL?", ["NEXT_PUBLIC_ funktioniert in Server Components nicht", "Der Wert wird nur am Server gebraucht und bleibt so aus dem Browser-JavaScript draußen", "Next.js verbietet das Präfix"], 1, "Nur NEXT_PUBLIC_-Variablen werden in den Browser kopiert."],
+    ["next/image lehnt http://localhost:3000/images/x.jpg ab. Was fehlt?", ["Ein remotePatterns-Eintrag für den Host der API", "cache: \"no-store\"", "notFound()"], 0, "next/image lädt nur Bilder von erlaubten Hosts."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>
