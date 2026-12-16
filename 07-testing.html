@@ -11,7 +11,7 @@
 .pyramid button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 12px; font-weight: 600; transition: border-color .2s, background .2s; }
 .pyramid button:hover { border-color: var(--accent); }
 .pyramid button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.pyramid .l3 { width: 40%; } .pyramid .l2 { width: 65%; } .pyramid .l1 { width: 90%; }
+.pyramid .l3 { width: 42%; } .pyramid .l2 { width: 58%; } .pyramid .l1 { width: 74%; } .pyramid .l0 { width: 90%; }
 .facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; font-size: 0.93rem; }
 .facts dt { color: var(--muted); font-weight: 600; }
 .facts dd { margin: 0; }
@@ -42,24 +42,60 @@
       <p class="lead">Ein Test ruft einen Teil der App auf und vergleicht das Ergebnis mit einer Erwartung. Vitest führt schnelle Unit-, Komponenten- und Integrationstests in Node.js aus, Playwright steuert einen echten Browser gegen die echte App und die echte API.</p>
     </header>
 
-    <section id="levels" data-nav="Testebenen">
+    <div class="card plan" id="plan">
+      <h2 style="font-size:1.4rem">Euer Fahrplan zur Aufgabe Testen</h2>
+      <p>Ihr arbeitet zu zweit an einem Rechner. Jeden Test baut ihr hier zusammen, probiert ihn aus und führt ihn im Projekt aus. Am Ende jedes Teils haltet ihr das Ergebnis im Protokoll fest und stellt es vor. Der Stand bleibt in diesem Browser gespeichert.</p>
+      <ol id="planList"></ol>
+    </div>
+
+    <section id="levels" data-nav="Testebenen" data-part="Kennenlernen" data-task="Teil 1, Schritt 1: Der Überblick, bevor ihr die Situationen zuordnet.">
       <div class="eyebrow"></div>
       <h2>Testebenen</h2>
       <p>Je weiter außen ein Test ansetzt, desto näher ist er an der Wirklichkeit, desto langsamer läuft er und desto schwerer findet man die Ursache, wenn er rot wird. Klicke jede Ebene an.</p>
       <div class="grid2">
         <div class="card pyramid" id="pyr">
           <button type="button" class="l3" data-v="e2e" aria-pressed="false">End-to-end</button>
-          <button type="button" class="l2" data-v="int" aria-pressed="false">Integration</button>
-          <button type="button" class="l1" data-v="unit" aria-pressed="true">Unit und Komponente</button>
+          <button type="button" class="l2" data-v="integration" aria-pressed="false">Integration</button>
+          <button type="button" class="l1" data-v="component" aria-pressed="false">Komponente</button>
+          <button type="button" class="l0" data-v="unit" aria-pressed="true">Unit</button>
         </div>
         <div class="card" style="display:grid; gap:12px; align-content:start">
           <dl class="facts" id="levelFacts"></dl>
           <div><small style="color:var(--muted)">Zeit für einen Test</small><div class="timebar"><i id="levelBar"></i></div></div>
+          <a class="next-link" id="levelLink" href="#unit"></a>
         </div>
       </div>
     </section>
 
-    <section id="where" data-nav="Welche Ebene?">
+    <section id="unit" data-nav="Unit-Test" data-task="Teil 1: Test 1b ist ein Unit-Test.">
+      <div class="eyebrow"></div>
+      <h2>Unit-Test: eine Funktion</h2>
+      <p>Du rufst eine einzige Funktion auf und vergleichst, was sie liefert. Alles, was sie von außen braucht, ersetzt du durch eine Attrappe. Das Beispiel ist eine kleine Wetter-App: <code>getWeather</code> lädt eine Temperatur und hängt die Einheit an.</p>
+      <div class="level" data-level="unit"></div>
+    </section>
+
+    <section id="component" data-nav="Komponententest" data-task="Teil 1: Test 2b ist ein Komponententest.">
+      <div class="eyebrow"></div>
+      <h2>Komponententest: ein Stück Oberfläche</h2>
+      <p>Du zeichnest eine Komponente und benutzt sie wie ein Mensch: lesen, klicken, tippen. Einen echten Browser gibt es nicht, <em>jsdom</em> bildet die Seite in Node.js nach. Das Beispiel ist ein Zähler mit dem Button <em>Mehr</em>.</p>
+      <div class="level" data-level="component"></div>
+    </section>
+
+    <section id="integration" data-nav="Integrationstest" data-task="Teil 2: Test 3b ist ein Integrationstest.">
+      <div class="eyebrow"></div>
+      <h2>Integrationstest: mehrere Teile zusammen</h2>
+      <p>Seite, Ladefunktion und Komponenten laufen echt und müssen zusammenpassen. Ersetzt wird nur die API: <em>MSW</em> fängt den Request ab und antwortet. Das Beispiel ist die Seite der Wetter-App, sie lädt ihre Daten mit <code>getWeather</code>.</p>
+      <div class="level" data-level="integration"></div>
+    </section>
+
+    <section id="e2e" data-nav="E2E-Test" data-task="Teil 2: Test 4b ist ein E2E-Test.">
+      <div class="eyebrow"></div>
+      <h2>E2E-Test: der ganze Weg</h2>
+      <p><em>Playwright</em> steuert einen echten Browser gegen die echte App, die echte API und die echte Datenbank. Der Test geht denselben Weg wie ein Benutzer. Das Beispiel ist ein Kontaktformular mit Danke-Seite.</p>
+      <div class="level" data-level="e2e"></div>
+    </section>
+
+    <section id="where" data-nav="Welche Ebene?" data-task="Teil 1, Schritt 1: Hier übt ihr das Zuordnen. Danach ordnet ihr ohne Lab die sechs Situationen vom Blatt zu.">
       <div class="eyebrow"></div>
       <h2>Welche Ebene für welchen Code?</h2>
       <p>Ein Fehler soll auf der <strong>niedrigsten</strong> Ebene gefunden werden, auf der er sichtbar wird. Ordne den Code von WellDone zu.</p>
@@ -68,7 +104,55 @@
       <div class="note">Eine <code>async</code> Server Component lässt sich nicht mit <code>render(&lt;RecipesPage /&gt;)</code> rendern. Trick für Integrationstests: <code>render(await RecipesPage())</code>.</div>
     </section>
 
-    <section id="standins" data-nav="Attrappen">
+    <section id="aaa" data-nav="Arrange, Act, Assert" data-part="Bauen und ausprobieren" data-task="Teil 1 und 2: Jeder Test in den Übungsdateien ist so gegliedert.">
+      <div class="eyebrow"></div>
+      <h2>Arrange, Act, Assert</h2>
+      <p>Das Muster kennst du aus den vier Beispielen: vorbereiten, eine Sache tun, prüfen. Ordne jetzt Zeilen aus WellDone zu, dann bist du bereit für den Baukasten.</p>
+      <div class="sorter" id="aaaSorter"></div>
+      <div class="row"><span id="aaaScore" class="mono"></span><button class="btn" id="aaaReset" type="button">Neu starten</button></div>
+    </section>
+
+    <section id="starter" data-nav="Starter-Projekt" data-task="Teil 1, Schritt 2: Das sind dieselben Schritte wie auf dem Blatt, hier mit Hilfe bei Problemen.">
+      <div class="eyebrow"></div>
+      <h2>Das Starter-Projekt einrichten</h2>
+      <p>Im Lab baust du die Tests, im Starter-Projekt laufen sie wirklich. Es liegt danach im Ordner <code>testing/welldone-webapp</code> und enthält die WellDone-WebApp, vier Übungsdateien und alle Werkzeuge. Du richtest es einmal ein.</p>
+      <div class="seg" role="group" aria-label="Wie holst du das Projekt?" id="getSeg">
+        <button type="button" aria-pressed="true" data-v="clone">mit git clone</button>
+        <button type="button" aria-pressed="false" data-v="zip">mit dem ZIP von Moodle</button>
+      </div>
+      <div class="card"><ol class="howto" id="starterSteps"></ol></div>
+      <div class="card paste" id="starterCheck"></div>
+
+      <h3>Wo liegt was?</h3>
+      <div style="overflow-x:auto"><table class="mini">
+        <thead><tr><th>Test</th><th>Datei</th><th>Starten</th></tr></thead>
+        <tbody id="fileRows"></tbody>
+      </table></div>
+      <p>Jede Übungsdatei enthält zwei Tests. <strong>a</strong> ist fertig und dient als Vorlage. <strong>b</strong> besteht nur aus Kommentaren mit <code>TODO</code> und ist deshalb rot. Den ersetzt du durch deinen Test aus dem Baukasten.</p>
+
+      <h3 id="bugs">1a und 2a sind rot: zwei echte Fehler in der App</h3>
+      <div class="card"><ol class="howto" id="bugSteps"></ol></div>
+      <details class="more" id="apiHelp"><summary>Nur für Test 4b: die API starten</summary>
+        <ol class="howto" id="apiSteps"></ol>
+      </details>
+    </section>
+
+    <section id="builder" data-nav="Test-Baukasten" data-task="1b und 2b gehören zu Teil 1, 3b und 4b zu Teil 2.">
+      <div class="eyebrow"></div>
+      <h2>Test-Baukasten</h2>
+      <p>Jeder Test entsteht in drei Schritten: <strong>bauen</strong> (Codezeilen ziehen oder die Knöpfe verwenden), <strong>im Lab ausprobieren</strong> und <strong>im Starter-Projekt ausführen</strong>.</p>
+      <div class="seg" role="group" aria-label="Test auswählen" id="buildSeg">
+        <button type="button" aria-pressed="true" data-v="1b">1b · Unit</button>
+        <button type="button" aria-pressed="false" data-v="2b">2b · Komponente</button>
+        <button type="button" aria-pressed="false" data-v="3b">3b · Integration</button>
+        <button type="button" aria-pressed="false" data-v="4b">4b · E2E</button>
+      </div>
+      <p id="buildGoal"></p>
+      <p id="buildIntro"></p>
+      <div id="buildBoxes"></div>
+    </section>
+
+    <section id="standins" data-nav="Attrappen" data-part="Vertiefen" data-task="Partneraufgabe: Hier findet ihr die passende Attrappe für eure eigenen Tests.">
       <div class="eyebrow"></div>
       <h2>Attrappen: Was wird ersetzt?</h2>
       <p>Damit ein Test nicht von einer laufenden API abhängt, werden Teile ersetzt. Faustregel: Ein Unit-Test ersetzt die <strong>direkten Nachbarn</strong>, ein Integrationstest nur die <strong>Außenwelt</strong>. Wähle ein Werkzeug.</p>
@@ -88,30 +172,21 @@
       </div>
     </section>
 
-    <section id="aaa" data-nav="Arrange, Act, Assert">
-      <div class="eyebrow"></div>
-      <h2>Arrange, Act, Assert</h2>
-      <p>Jeder Test hat drei Teile: vorbereiten, eine Sache tun, prüfen. Ordne die Zeilen zu.</p>
-      <div class="sorter" id="aaaSorter"></div>
-      <div class="row"><span id="aaaScore" class="mono"></span><button class="btn" id="aaaReset" type="button">Neu starten</button></div>
-    </section>
-
-    <section id="mutate" data-nav="Tests fehlschlagen lassen">
+    <section id="mutate" data-nav="Tests fehlschlagen lassen" data-task="Partneraufgabe, Schritt 3: Dort versteckt ihr selbst einen Fehler, den mindestens einer eurer Tests findet. Hier siehst du, wie das aussieht.">
       <div class="eyebrow"></div>
       <h2>Tests fehlschlagen lassen</h2>
       <p>Ein Test, der nie rot wird, beweist nichts. Baue einen Fehler in die App ein und starte die Tests. Welche Ebene meldet ihn?</p>
       <div class="seg" role="group" aria-label="Änderung" id="mutSeg">
         <button type="button" aria-pressed="true" data-v="0">getRecipe: if (false) statt 404-Prüfung</button>
         <button type="button" aria-pressed="false" data-v="1">createRecipe: true statt image.size &gt; 0</button>
-        <button type="button" aria-pressed="false" data-v="2">RecipeGrid: Link auf /recipe/${recipe.id}</button>
-        <button type="button" aria-pressed="false" data-v="3">AddRecipeForm: action={formAction} statt onSubmit</button>
+        <button type="button" aria-pressed="false" data-v="2">createRecipe: nur die erste Zutat wird gesendet</button>
       </div>
       <div class="row"><button class="btn primary" id="mutRun" type="button">npm run test:run &amp;&amp; npm run test:e2e</button></div>
       <div class="terminal" id="mutTerm" style="min-height:180px"><div class="dim">$</div></div>
       <p id="mutText" style="font-size:0.93rem"></p>
     </section>
 
-    <section id="quiz" data-nav="Teste dich">
+    <section id="quiz" data-nav="Teste dich" data-task="Vorbereitung auf die Kontrollfragen: Die Fragen auf dem Blatt gehen tiefer, hier wärmst du dich auf.">
       <div class="eyebrow"></div>
       <h2>Teste dich</h2>
       <div class="quiz" id="quizBox"></div>
@@ -123,8 +198,9 @@
 <script src="assets/lab.js"></script>
 <script>
 (() => {
-  const { $, $$, esc, seg, mark } = Lab;
+  const { $, $$, esc, seg } = Lab;
   Lab.page({ unit: "07" });
+  const mark = (id) => { Lab.mark(id); renderPlan(); };
   const T = {
  "vitest": 45,
  "e2e": 10,
@@ -163,19 +239,6 @@
    "red": [
     [
      "comp",
-     "RecipeGrid.test.tsx › verlinkt jede Karte auf die Detailseite"
-    ],
-    [
-     "e2e",
-     "recipes.spec.ts › Details öffnet die Detailseite des Rezepts und führt zurück"
-    ]
-   ],
-   "text": "Komponententest und E2E-Test. Der Komponententest ist schneller und nennt die Komponente; der E2E-Test landet auf einer 404-Seite."
-  },
-  {
-   "red": [
-    [
-     "comp",
      "AddRecipeForm.test.tsx › zeigt Fehler und Details an und behält die Eingaben"
     ],
     [
@@ -194,21 +257,124 @@
 
   /* ---------- Ebenen ---------- */
   const levels = {
-    unit: [["Frage", "Verhält sich diese eine Funktion oder Komponente richtig?"], ["Läuft in", "Node.js mit jsdom, alles andere ersetzt"], ["Tempo", "Millisekunden, sehr viele möglich"], ["Werkzeug", "Vitest + Testing Library"], ["Beispiel", T.levelUnit]],
-    int: [["Frage", "Arbeiten mehrere Teile richtig zusammen?"], ["Läuft in", "Node.js mit jsdom, nur das Netzwerk ersetzt (MSW)"], ["Tempo", "Zehntelsekunden"], ["Werkzeug", "Vitest + MSW"], ["Beispiel", "Formular + Server Action + Netzwerk"]],
-    e2e: [["Frage", "Funktioniert die App für einen Benutzer, vom Klick bis zur Datenbank?"], ["Läuft in", "echtem Browser, echter WebApp, echter API"], ["Tempo", "Sekunden, wenige Tests"], ["Werkzeug", "Playwright"], ["Beispiel", "Rezept anlegen und auf seine Seite weitergeleitet werden"]],
+    unit: [["Frage", "Stimmt die Regel in dieser einen Funktion?"], ["Läuft in", "Node.js, alles andere ist ersetzt"], ["Tempo", "Millisekunden, sehr viele möglich"], ["Werkzeug", "Vitest"], ["In WellDone", "getRecipe liefert null bei 404"]],
+    component: [["Frage", "Zeigt und tut diese eine Komponente das Richtige?"], ["Läuft in", "Node.js mit jsdom, Server Actions sind ersetzt"], ["Tempo", "Millisekunden, viele möglich"], ["Werkzeug", "Vitest + Testing Library"], ["In WellDone", "RecipeGrid verlinkt jede Karte auf ihre Detailseite"]],
+    integration: [["Frage", "Arbeiten mehrere Teile richtig zusammen?"], ["Läuft in", "Node.js mit jsdom, nur die API ist ersetzt"], ["Tempo", "Zehntelsekunden"], ["Werkzeug", "Vitest + Testing Library + MSW"], ["In WellDone", "/recipes zeigt die Rezepte, die die API liefert"]],
+    e2e: [["Frage", "Funktioniert der ganze Ablauf für einen Benutzer?"], ["Läuft in", "echtem Browser, echter WebApp, echter API"], ["Tempo", "Sekunden, wenige Tests"], ["Werkzeug", "Playwright"], ["In WellDone", "Der Link auf der Startseite führt zu den Rezepten"]],
   };
-  const widths = { unit: 4, int: 22, e2e: 100 };
+  const levelName = { unit: "Unit-Test", component: "Komponententest", integration: "Integrationstest", e2e: "E2E-Test" };
+  const widths = { unit: 3, component: 6, integration: 22, e2e: 100 };
   const seenLv = new Set();
   function showLevel(k) {
     seenLv.add(k);
     $$("#pyr button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === k)));
     $("#levelFacts").innerHTML = levels[k].map(([t, d]) => `<dt>${t}</dt><dd>${esc(d)}</dd>`).join("");
+    $("#levelLink").href = `#${k}`; $("#levelLink").textContent = `${levelName[k]} kennenlernen →`;
     const bar = $("#levelBar"); bar.style.width = "0"; bar.animate([{ width: "0%" }, { width: widths[k] + "%" }], { duration: Lab.reduce ? 1 : 700, fill: "forwards", easing: "ease-out" });
-    if (seenLv.size === 3) mark("levels");
+    if (seenLv.size === 4) mark("levels");
   }
-  $("#pyr").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showLevel(b.dataset.v); });
-  showLevel("unit");
+
+  /* ---------- Einführung in die vier Testarten ---------- */
+  // same examples as on the theory sheet, on purpose not from WellDone
+  const INTRO = {
+    unit: {
+      puzzle: "1b",
+      facts: [["Echt", "nur diese Funktion"], ["Ersetzt", "alles von außen, zum Beispiel fetch"], ["Passt für", "Berechnungen, Umwandlungen, Sonderfälle, Fehlerbehandlung"], ["Passt nicht für", "Aussehen, Klicks, Navigation"]],
+      head: 'test("getWeather hängt die Einheit an", async () => {',
+      chain: [["Test", "weather.test.ts", "real"], ["getWeather()", "echt", "real"], ["fetch", "Attrappe", "fake"], ["API", "nicht erreicht", "unused"]],
+      steps: [
+        { phase: "Arrange", on: 2, code: "const fetchMock = vi.fn().mockResolvedValue(Response.json({ temp: 21 }));", text: "Eine Attrappe entsteht. Sie antwortet immer mit 21, egal wie das Wetter ist." },
+        { phase: "Arrange", on: 2, code: 'vi.stubGlobal("fetch", fetchMock);', text: "Ab jetzt ist fetch die Attrappe. Nichts geht ins Netzwerk." },
+        { phase: "Act", on: 1, code: 'const text = await getWeather("wien");', text: "Die echte Funktion läuft. Sie ruft fetch auf, bekommt 21 und hängt die Einheit an." },
+        { phase: "Assert", on: 0, code: 'expect(text).toBe("21 °C");', text: "Stimmt das Ergebnis mit der Erwartung überein? Ja, also ist der Test grün." },
+      ],
+      term: [["in", "$ npx vitest run weather"], ["ok", " Test Files  1 passed (1)"], ["ok", "      Tests  1 passed (1)"]],
+      after: "Grün, in Millisekunden. Kein Browser, keine API.",
+      catches: [
+        ["getWeather vergisst die Einheit und liefert nur 21", "yes", "Erwartet wird „21 °C“, der Test wird rot."],
+        ["Die Wetterseite ruft getWeather gar nicht auf", "no", "Die Seite kommt in diesem Test nicht vor. Dafür braucht es einen Integrationstest."],
+        ["Die echte API nennt das Feld ab heute temperature statt temp", "no", "Die Attrappe antwortet weiter mit temp. Was ersetzt ist, wird nicht geprüft."],
+      ],
+      words: [["vi.fn()", "Eine Attrappe für eine Funktion. Sie merkt sich auch, wie sie aufgerufen wurde."], [".mockResolvedValue(wert)", "Die Attrappe liefert ein Promise mit diesem Wert."], ['vi.stubGlobal("fetch", attrappe)', "Ersetzt das globale fetch."], ["Response.json(daten, { status: ... })", "Baut eine Antwort, wie sie eine API schickt. Den Status kannst du weglassen, dann ist er 200."], ["expect(x).toBe(y)", "Genau gleich, für Text und Zahlen. Für Objekte und Listen: toEqual."], ["expect(x).toBeNull()", "Der Wert ist null."]],
+    },
+    component: {
+      puzzle: "2b",
+      facts: [["Echt", "die Komponente mit ihrem Zustand"], ["Ersetzt", "Server Actions und andere Module, die sie aufruft"], ["Passt für", "Anzeige je nach Daten, Klicks, Formularzustand"], ["Passt nicht für", "Layout, Ladezeiten, echte Navigation"]],
+      head: 'test("Mehr erhöht den Stand", async () => {',
+      chain: [["Test", "Counter.test.tsx", "real"], ["<Counter />", "echt", "real"], ["jsdom", "statt Browser", "fake"], ["Server", "nicht erreicht", "unused"]],
+      steps: [
+        { phase: "Arrange", on: 0, code: "const user = userEvent.setup();", text: "Ein Benutzer, der klicken und tippen kann." },
+        { phase: "Arrange", on: 2, code: "render(<Counter />);", text: "Die Komponente wird in jsdom gezeichnet. Dort steht jetzt „Stand: 0“ und der Button „Mehr“." },
+        { phase: "Act", on: 1, code: 'await user.click(screen.getByRole("button", { name: "Mehr" }));', text: "Der Test sucht den Button so, wie du ihn siehst, und klickt. Die Komponente erhöht ihren Stand." },
+        { phase: "Assert", on: 2, code: 'expect(screen.getByText("Stand: 1")).toBeInTheDocument();', text: "Steht der neue Text auf der Seite? Ja, also ist der Test grün." },
+      ],
+      term: [["in", "$ npx vitest run Counter"], ["ok", " Test Files  1 passed (1)"], ["ok", "      Tests  1 passed (1)"]],
+      after: "Grün. Der Test hat die Komponente benutzt wie ein Mensch, aber ohne Browser.",
+      catches: [
+        ["Ein Klick auf Mehr erhöht den Stand um 2", "yes", "Dann steht dort „Stand: 2“, und der gesuchte Text fehlt."],
+        ["Auf dem Button steht plötzlich Weniger", "yes", "getByRole findet keinen Button mit dem Namen „Mehr“. Der Test bricht ab."],
+        ["Das Menü verdeckt den Button, man kann nicht klicken", "no", "jsdom kennt kein Layout. Das sieht erst ein echter Browser."],
+      ],
+      words: [["render(<Counter />)", "Zeichnet die Komponente in jsdom."], ["userEvent.setup()", "Erzeugt einen Benutzer. Jede seiner Aktionen braucht await."], ['screen.getByRole("button", { name: "Mehr" })', "Findet ein Element über Rolle und Namen. Das ist die beste Wahl."], ['screen.getByPlaceholderText("Suche")', "Findet ein Eingabefeld über seinen Platzhalter."], ["getBy...", "Genau ein Treffer, sonst wird der Test rot."], ["getAllBy...", "Liste mit allen Treffern. Mit toHaveLength(2) zählst du sie."]],
+    },
+    integration: {
+      puzzle: "3b",
+      facts: [["Echt", "Seite, Komponenten, Ladefunktion und fetch"], ["Ersetzt", "nur die API (MSW)"], ["Passt für", "Seiten mit Daten, Fehlerantworten der API"], ["Passt nicht für", "einzelne Rechenregeln, Abläufe über mehrere Seiten"]],
+      head: 'test("die Wetterseite zeigt den Wert der API", async () => {',
+      chain: [["Test", "page.test.tsx", "real"], ["WeatherPage", "echt", "real"], ["getWeather + fetch", "echt", "real"], ["API", "gespielt von MSW", "fake"]],
+      steps: [
+        { phase: "Arrange", on: 3, code: 'server.use(\n  http.get("http://localhost:3000/weather/wien", () =>\n    HttpResponse.json({ temp: 30 }),\n  ),\n);', text: "Nur für diesen Test: Fragt jemand nach dem Wetter in Wien, antwortet MSW mit 30." },
+        { phase: "Act", on: 2, code: "render(await WeatherPage());", text: "Die Seite ist eine async Funktion. Sie lädt echt mit getWeather und fetch, am anderen Ende antwortet MSW. Erst danach wird gezeichnet." },
+        { phase: "Assert", on: 1, code: 'expect(screen.getByText("Wien: 30 °C")).toBeInTheDocument();', text: "Ist der Wert der API über alle Stationen bis auf die Seite gekommen? Ja, grün." },
+      ],
+      term: [["in", "$ npx vitest run page"], ["ok", " Test Files  1 passed (1)"], ["ok", "      Tests  1 passed (1)"]],
+      after: "Grün. Geprüft ist das Zusammenspiel von Seite, Ladefunktion und fetch.",
+      catches: [
+        ["Die Seite zeigt immer 21 °C statt des geladenen Werts", "yes", "Die Fake-API liefert 30, also fehlt „Wien: 30 °C“."],
+        ["getWeather fragt die falsche Adresse /wetter/wien ab", "yes", "fetch ist echt. Für diese Adresse kennt MSW keine Antwort, der Test wird rot."],
+        ["Die echte API ist ausgeschaltet", "no", "Die API ist ersetzt. Das merkt nur ein E2E-Test."],
+      ],
+      words: [["server.use(...)", "Ändert die Antwort der Fake-API, aber nur für diesen einen Test."], ["http.get(adresse, () => ...)", "Legt fest, welcher Request wie beantwortet wird."], ["HttpResponse.json(daten)", "Eine Antwort mit Daten."], ["new HttpResponse(null, { status: ... })", "Eine Antwort ohne Daten, mit einem bestimmten Status."], ["render(await WeatherPage())", "Zuerst auf die Seite warten, dann zeichnen."], ["await expect(promise).rejects.toThrow(text)", "Erwartet, dass ein Aufruf mit einem Fehler endet."]],
+    },
+    e2e: {
+      puzzle: "4b",
+      facts: [["Echt", "Browser, WebApp, API und Datenbank"], ["Ersetzt", "nichts"], ["Passt für", "wichtige Wege, Navigation, Weiterleitung, Gespeichertes"], ["Passt nicht für", "jede Kleinigkeit, dafür ist er zu langsam"]],
+      head: 'test("das Kontaktformular führt zur Danke-Seite", async ({ page }) => {',
+      chain: [["Test", "Playwright", "real"], ["Browser", "Chromium", "real"], ["WebApp", "Next.js", "real"], ["API + Datenbank", "echt", "real"]],
+      steps: [
+        { phase: "Arrange", on: 1, code: 'await page.goto("/contact");', text: "Ein echter Browser öffnet die Seite." },
+        { phase: "Act", on: 1, code: 'await page.getByLabel("Nachricht").fill("Hallo!");', text: "Playwright sucht das Feld über seine Beschriftung und füllt es aus." },
+        { phase: "Act", on: 3, code: 'await page.getByRole("button", { name: "Senden" }).click();', text: "Der Klick schickt das Formular ab: über die WebApp zur API und in die Datenbank." },
+        { phase: "Assert", on: 2, code: 'await expect(page).toHaveURL("/thanks");', text: "Der Test wartet, bis die WebApp auf die Danke-Seite weiterleitet." },
+        { phase: "Assert", on: 1, code: 'await expect(page.getByText("Danke!")).toBeVisible();', text: "Sieht der Benutzer den Text? Ja, also ist der Test grün." },
+      ],
+      term: [["in", "$ npx playwright test contact"], ["ok", "  ✓  1 [chromium] › contact.spec.ts › das Kontaktformular führt zur Danke-Seite"], ["ok", "  1 passed"]],
+      after: "Grün, aber das dauert Sekunden statt Millisekunden. Dafür hat die ganze App mitgespielt.",
+      catches: [
+        ["Nach dem Senden bleibt man auf /contact", "yes", "toHaveURL wartet vergeblich auf /thanks, der Test wird rot."],
+        ["Die API ist ausgeschaltet", "yes", "Nichts ist ersetzt. Ohne API klappt das Senden nicht."],
+        ["Das Formular nimmt auch eine leere Nachricht an", "no", "Der Test schickt immer „Hallo!“. Er findet nur Fehler auf seinem Weg."],
+      ],
+      words: [['page.goto("/contact")', "Öffnet eine Seite."], ['page.getByLabel("Nachricht").fill("...")', "Füllt ein Feld, gesucht über die Beschriftung."], ['page.getByPlaceholder("Suche").fill("...")', "Füllt ein Feld, gesucht über den Platzhalter."], ['page.getByRole("button", { name: "Senden" }).click()', "Klickt auf einen Button. Immer mit await."], ["await expect(page).toHaveURL(...)", "Wartet, bis die Adresse stimmt. Für wechselnde Teile geht ein regulärer Ausdruck."], ["await expect(...).toBeVisible()", "Wartet, bis das Element sichtbar ist."], ["Date.now()", "Aktuelle Zeit als Zahl. Damit bekommen Testdaten einen eindeutigen Namen."]],
+    },
+  };
+  for (const [id, t] of Object.entries(INTRO)) {
+    const el = $(`.level[data-level="${id}"]`);
+    el.innerHTML = `
+      <div class="card"><dl class="facts">${t.facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+      <h3>So läuft er ab</h3>
+      <div class="card"><div class="run"></div></div>
+      <h3>Was merkt dieser Test?</h3>
+      <p>Stell dir vor, in der App passiert Folgendes. Wird der Test oben rot?</p>
+      <div class="sorter"></div>
+      <div class="row"><span class="mono score-line"></span><button class="btn again" type="button">Neu starten</button></div>
+      <details class="more"><summary>Befehle zum Nachschlagen</summary><div style="overflow-x:auto"><table class="mini"><tbody>${t.words.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></details>
+      <p><a class="next-link" href="#test-${t.puzzle}">Dazu baust du in der Aufgabe den Test ${t.puzzle} →</a></p>`;
+    let ran = false, sorted = false;
+    const check = () => { if (ran && sorted) mark(id); };
+    Lab.walk($(".run", el), t, () => { ran = true; check(); });
+    Lab.sorter($(".sorter", el), $(".score-line", el), $(".again", el), t.catches, [["yes", "Wird rot"], ["no", "Bleibt grün"]], () => { sorted = true; check(); });
+  }
 
   /* ---------- welche Ebene ---------- */
   Lab.sorter($("#sorter"), $("#sortScore"), $("#sortReset"), [
@@ -246,9 +412,553 @@
     ["const result = await getRecipes()", "act", "Die eine Sache, die der Test tut."],
     [T.aaaAssert, "assert", "Prüft die Erwartung."],
     ["render(<AddRecipeForm />)", "arrange", "Bringt die Komponente auf den (jsdom-)Bildschirm."],
-    ['await user.click(screen.getByRole("button", { name: "+ Zutat" }))', "act", "Die Benutzeraktion, um die es geht."],
-    ['expect(screen.getAllByPlaceholderText("Zutat")).toHaveLength(2)', "assert", "Eine Zeile mehr als vorher."],
+    ['await user.type(screen.getByLabelText("Titel"), "Suppe")', "act", "Die Benutzeraktion, um die es geht."],
+    ['expect(screen.getByLabelText("Titel")).toHaveValue("Suppe")', "assert", "Steht der getippte Text im Feld?"],
   ], [["arrange", "Arrange"], ["act", "Act"], ["assert", "Assert"]], () => mark("aaa"));
+
+  /* ---------- Fahrplan: Stand der Aufgabe, nur in diesem Browser ---------- */
+  const TASK_KEY = "welldone-lab:tasks";
+  let tasks = {};
+  try { tasks = JSON.parse(localStorage.getItem(TASK_KEY)) ?? {}; } catch {}
+  function setTask(id, what, on = true) {
+    tasks[id] = { ...tasks[id], [what]: on };
+    try { localStorage.setItem(TASK_KEY, JSON.stringify(tasks)); } catch {}
+    renderPlan();
+  }
+  const PLAN = [
+    { id: "teil1", group: "Teil 1 · Unit und Komponente", title: "Welcher Test passt?", text: "Testebenen ansehen, Zuordnen üben, dann das Blatt", href: "#levels", check: "Im Protokoll" },
+    { id: "starter", title: "Projekt holen", text: "Starter-Projekt einrichten, bis ein Test grün und fünf rot sind", href: "#starter", check: "Eingerichtet" },
+    { id: "intro1", title: "Unit- und Komponententest kennenlernen", text: "Je ein Beispiel durchgehen", href: "#unit", chapters: ["unit", "component"] },
+    { id: "1b", title: "Test 1a und 1b (Unit)", text: "Zuerst den Fehler beheben, den 1a meldet. Dann 1b: getRecipe liefert null bei 404", href: "#test-1b" },
+    { id: "2b", title: "Test 2a und 2b (Komponente)", text: "Zuerst den Fehler beheben, den 2a meldet. Dann 2b: + Zutat fügt eine Zeile hinzu", href: "#test-2b" },
+    { id: "protokoll1", title: "Protokoll und Vorstellung", text: "Abschnitt Teil 1 ausfüllen, Kontrollfragen üben, einen Test vorstellen, hochladen", check: "Erledigt" },
+    { id: "intro2", group: "Teil 2 · Integration und E2E", title: "Integrations- und E2E-Test kennenlernen", text: "Je ein Beispiel durchgehen", href: "#integration", chapters: ["integration", "e2e"] },
+    { id: "3b", title: "Test 3b (Integration)", text: "Fehler, wenn die API mit 500 antwortet", href: "#test-3b" },
+    { id: "4b", title: "Test 4b (E2E)", text: "Ein neues Rezept landet auf seiner Detailseite", href: "#test-4b" },
+    { id: "protokoll2", title: "Protokoll und Vorstellung", text: "Abschnitt Teil 2 ausfüllen, Kontrollfragen üben, einen Test vorstellen, hochladen", check: "Erledigt" },
+    { id: "partner", group: "Partneraufgabe", title: "Findet unseren Fehler", text: "Zwei Tests planen und schreiben, einen Fehler verstecken", href: "#mutate", check: "Erledigt" },
+  ];
+  const seen = (t) => { const d = Lab.loadAll()["07"]?.done ?? []; return t.chapters.filter((c) => d.includes(c)); };
+  const isDone = (t) => Boolean(t.chapters ? seen(t).length === t.chapters.length : t.check ? tasks[t.id]?.done : tasks[t.id]?.green);
+  function renderPlan() {
+    const next = PLAN.find((t) => !isDone(t));
+    const focused = document.activeElement?.dataset?.task;
+    $("#planList").innerHTML = PLAN.map((t) => {
+      const s = tasks[t.id] ?? {};
+      const steps = t.chapters
+        ? `<div class="steps">${t.chapters.map((c) => `<span class="${seen(t).includes(c) ? "on" : ""}">${seen(t).includes(c) ? "✓" : "○"} ${{ unit: "Unit", component: "Komponente", integration: "Integration", e2e: "E2E" }[c]}</span>`).join("")}</div>`
+        : t.check
+        ? `<label><input type="checkbox" data-task="${t.id}" ${s.done ? "checked" : ""}> ${esc(t.check)}</label>`
+        : `<div class="steps">${[["lab", "gebaut"], ["tried", "ausprobiert"], ["green", "im Projekt grün"], ["red", "Extra: einmal rot"]].map(([k, l]) => `<span class="${s[k] ? "on" : ""}">${s[k] ? "✓" : "○"} ${l}</span>`).join("")}</div>`;
+      const name = t.href ? `<a href="${t.href}">${esc(t.title)}</a>` : esc(t.title);
+      return `${t.group ? `<li class="plan-part">${esc(t.group)}</li>` : ""}<li class="${t === next ? "next" : ""}"><div><b>${name}</b>${t === next ? " ← als Nächstes" : ""}<small>${esc(t.text)}</small></div>${steps}</li>`;
+    }).join("");
+    if (focused) $(`#planList [data-task="${focused}"]`)?.focus();
+  }
+  $("#planList").addEventListener("change", (e) => setTask(e.target.dataset.task, "done", e.target.checked));
+  renderPlan();
+  $("#pyr").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showLevel(b.dataset.v); });
+  showLevel("unit");
+
+  /* ---------- nach dem Baukasten: weiter im Projekt ---------- */
+  const RED = {
+    "1b": ["app/lib/recipes.ts", "In getRecipe", "if (res.status === 404)", "if (false)"],
+    "2b": ["app/components/AddRecipeForm.tsx", "Beim Button + Zutat", "setRows([...rows, Math.max(...rows) + 1])", "setRows(rows)"],
+    "3b": ["app/lib/recipes.ts", "In getRecipes", "if (!res.ok)", "if (false)"],
+    "4b": ["app/recipes/[id]/page.tsx", "In der Überschrift <h1>", "{recipe.title}", "{recipe.description}"],
+  };
+  const HINTS = [
+    [/× getRecipe setzt die API-Adresse/, "Test 1a ist rot. In app/ steckt noch der Fehler, den er meldet. Vergleiche Expected und Received und behebe ihn zuerst."],
+    [/× RecipeGrid verlinkt jede Karte/, "Test 2a ist rot. In app/ steckt noch der Fehler, den er meldet. Vergleiche die erwartete Adresse mit der bekommenen und behebe ihn zuerst."],
+    [/expected any number of assertion/, "Im Test b fehlt noch die Prüfung. Vermutlich steht noch der alte Lückentest in der Datei."],
+    [/Executable doesn't exist/, "Der Browser für Playwright fehlt: npx playwright install chromium"],
+    [/Received string:\s+"[^"]*\/recipes\/add"/, "Das Formular wurde nicht abgeschickt. Fehlt noch ein Pflichtfeld statt der Zeile TODO?"],
+    [/✘[^\n]*Startseite führt zu den Rezepten/, "Auch Test 4a ist rot. Läuft die API auf Port 3000, und enthält sie Daten?"],
+    [/SyntaxError|Transform failed|PARSE_ERROR|Unexpected token/i, "Die Datei enthält einen Syntaxfehler. Oft fehlt eine Klammer, oder vom alten Test ist etwas übrig."],
+    [/is not defined/, "Ein Name ist unbekannt. Stehen die Imports oben in der Datei noch?"],
+  ];
+  // label, textarea and button for pasted terminal output; check(text) returns [good, message]
+  function pasteBox(el, id, placeholder, check) {
+    el.insertAdjacentHTML("beforeend", `<label for="out-${id}">Ausgabe aus dem Terminal hier einfügen</label>
+      <textarea id="out-${id}" spellcheck="false" autocomplete="off" placeholder="${esc(placeholder)}"></textarea>
+      <div class="row"><button class="btn primary judge" type="button">Ausgabe prüfen</button></div>
+      <p class="verdict-line" role="status"></p>`);
+    const area = $("textarea", el), line = $(".verdict-line", el);
+    $(".judge", el).addEventListener("click", () => {
+      const [good, text] = area.value.trim() ? check(area.value) : [false, "Füge zuerst die Ausgabe ein."];
+      line.className = `verdict-line ${good ? "good" : "notyet"}`; line.textContent = text;
+      if (!area.value.trim()) area.focus();
+    });
+  }
+  const cmdRow = (c) => `<div class="row"><code class="cmd">${esc(c)}</code><button class="btn copy" type="button" aria-label="Kopieren: ${esc(c)}">Kopieren</button><span class="b-tip" role="status"></span></div>`;
+  const wireCopy = (root) => $$(".copy", root).forEach((b) => { const c = b.previousElementSibling; Lab.copyButton(b, b.nextElementSibling, () => c.textContent, c); });
+
+  /* ---------- Starter-Projekt ---------- */
+  const GET = {
+    clone: ["Öffne ein Terminal in deinem Schulordner und hole das Projekt:", ["git clone -b starter/testing https://github.com/Die-Spengergasse/sj2627-wmc-4ahif-welldone-webapp-michel-spg.git testing", "cd testing"]],
+    zip: ["Entpacke welldone-webapp-starter-testing.zip von Moodle. Öffne ein Terminal im Ordner testing und lege ein Repository an:", ["git init", "git add -A", 'git commit -m "Start"']],
+  };
+  const STEPS = [
+    ["Lege deinen eigenen Branch an und wechsle in den Projektordner. Alle weiteren Befehle laufen dort:", ["git switch -c feature/testing-uebung", "cd welldone-webapp"]],
+    ["Installiere die Pakete und den Browser für Playwright. Das dauert beim ersten Mal. Nötig ist Node.js ab Version 22.12, das zeigt node -v.", ["npm ci", "npx playwright install chromium"]],
+    ["Starte alle Tests. Einer ist grün, fünf sind rot: genau so soll es sein.", ["npx vitest run"]],
+  ];
+  const API_STEPS = [
+    ["Beende jede andere WebApp auf Port 3001. Sonst testet Playwright die falsche."],
+    ["Öffne ein zweites Terminal im Ordner deiner welldone-api. Fülle die Datenbank mit den Beispielrezepten (eigene Rezepte gehen dabei verloren) und starte die API:", ["npm run db:seed", "npm run dev"]],
+    ["Öffne http://localhost:3000/api/recipes im Browser. Siehst du Rezepte als JSON, ist alles bereit. Die WebApp startet Playwright selbst."],
+  ];
+  const BUG_STEPS = [
+    ["Starte die Datei mit dem roten Test a:", ["npx vitest run uebung-unit", "npx vitest run uebung-komponente"]],
+    ["Lies die Meldung. Expected ist, was der Test erwartet. Received ist, was die App geliefert hat. Was fehlt, oder was ist zu viel?"],
+    ["Suche die Stelle in app/ und behebe sie. Den Test änderst du nicht, er beschreibt, was richtig ist."],
+    ["Starte den Test nochmals. Ist a grün, sichere die Korrektur. Sonst holt git restore app den Fehler später zurück.", ['git commit -am "FIX 1a"', 'git commit -am "FIX 2a"']],
+  ];
+  const howto = (el, steps) => { el.innerHTML = steps.map(([t, cmds]) => `<li><p>${esc(t)}</p>${cmds ? `<div class="cmds">${cmds.map(cmdRow).join("")}</div>` : ""}</li>`).join(""); wireCopy(el); };
+  const showGet = (v) => howto($("#starterSteps"), [GET[v], ...STEPS]);
+  seg($("#getSeg"), showGet); showGet("clone"); howto($("#apiSteps"), API_STEPS); howto($("#bugSteps"), BUG_STEPS);
+  const SETUP_HINTS = [
+    [/npm\.ps1|npx\.ps1|running scripts is disabled|Ausführung von Skripts|PSSecurityException/i, "PowerShell blockiert npm. Verwende die Eingabeaufforderung (cmd) oder Git Bash."],
+    [/Repository not found|Authentication failed|could not read Username|Permission denied/i, "Du hast keinen Zugriff auf das Repository. Nimm das ZIP von Moodle."],
+    [/can only install with an existing package-lock|ENOENT[^\n]*package\.json|No test files found|canceled due to missing packages/, "Du bist im falschen Ordner, oder npm ci fehlt noch. Wechsle mit cd in testing/welldone-webapp und starte dort npm ci."],
+    [/EBADENGINE|Unsupported engine/, "Deine Version von Node.js passt nicht. Nötig ist 22.12 oder neuer, prüfe mit node -v."],
+    [/EPERM|EBUSY/, "Eine Datei ist gesperrt. Beende den Dev-Server und andere Programme im Ordner, dann nochmals npm ci."],
+    [/Cannot find (module|package)|ERR_MODULE_NOT_FOUND/, "Es fehlen Pakete. Starte npm ci im Ordner welldone-webapp."],
+  ];
+  pasteBox($("#starterCheck"), "starter", "RUN  v5 ... Tests  5 failed | 1 passed (6)", (raw) => {
+    const out = raw.replace(/\x1b\[[0-9;]*m/g, ""), m = [...out.matchAll(/Tests\s+(?:(\d+) failed \| )?(\d+) passed/g)].at(-1);
+    const failed = Number(m?.[1] ?? 0), passed = Number(m?.[2] ?? 0);
+    if (m && passed + failed === 6 && passed >= 1) { setTask("starter", "done"); return [true, failed === 5 ? "✓ Einer grün, fünf rot: Dein Projekt ist bereit. Weiter geht es mit dem Fehler, den Test 1a meldet." : "✓ Dein Projekt ist bereit, und einen Teil der Tests hast du schon ergänzt."]; }
+    const hint = SETUP_HINTS.find(([re]) => re.test(out))?.[1];
+    if (hint) return [false, hint];
+    if (m) return [false, `Erwartet sind sechs Tests: einer grün, fünf rot. Bei dir sind es ${passed} grün und ${failed} rot. Starte npx vitest run ohne weiteren Namen im Starter-Projekt.`];
+    return [false, "Hier fehlt die Zeile mit „Tests … failed | … passed“. Kopiere alles ab dem Befehl npx vitest run."];
+  });
+
+  // reads the output of Vitest or Playwright; returns { state: "green" | "red" | "unclear", text }
+  function judge(raw, p) {
+    const out = raw.replace(/\x1b\[[0-9;]*m/g, "");
+    const e2e = p.id === "4b", count = (w) => Number([...out.matchAll(new RegExp(`(\\d+) ${w}`, "g"))].at(-1)?.[1] ?? 0);
+    if (/No test files found|No tests found/.test(out)) return { state: "unclear", text: `Es wurde keine Testdatei gefunden. Bist du im Ordner welldone-webapp? Der Befehl lautet: ${p.run}` };
+    if (!/\d+ (passed|failed|skipped)/.test(out)) return { state: "unclear", text: "Das sieht nicht nach der Ausgabe eines Testlaufs aus. Kopiere alles ab dem Befehl, auch die Zeilen mit passed oder failed." };
+    const other = puzzles.find((x) => x.id !== p.id && out.includes(x.file.split("/").pop()) && !out.includes(p.file.split("/").pop()));
+    if (other || e2e !== /\[chromium\]/.test(out)) return { state: "unclear", text: `Das ist die Ausgabe eines anderen Tests. Für ${p.id} brauchst du: ${p.run}` };
+    if (count("failed")) {
+      const own = out.includes(p.name), hint = HINTS.find(([re]) => re.test(out))?.[1], line = out.match(/^.*Error: .*$/m)?.[0].trim();
+      return { state: own ? "red" : "unclear", hint, text: hint ?? (line ? `Lies diese Zeile genau:\n${line}` : "Lies die Zeilen unter dem roten Test.") };
+    }
+    if (count("skipped")) return { state: "unclear", text: e2e ? "Ein Test wurde übersprungen. Steht noch .fixme vor dem Test?" : "Ein Test wurde übersprungen. Starte die ganze Datei ohne -t." };
+    if (count("passed") < 2) return { state: "unclear", text: "Es ist nur ein Test gelaufen. In der Datei sollen a und b stehen." };
+    return { state: "green", text: "" };
+  }
+  function follow(p, result) {
+    const [file, where, from, to] = RED[p.id], e2e = p.id === "4b";
+    const el = document.createElement("div"); el.className = "follow";
+    el.innerHTML = `<h3>Schritt 3: Im Starter-Projekt ausführen</h3>
+      <p>Das Lab zeigt nur aufgezeichnete Ausgaben. Erst im Projekt läuft dein Test wirklich. Noch nicht eingerichtet? <a href="#starter">Zur Anleitung</a></p>
+      <ol class="howto">
+        ${p.id === "1b" || p.id === "2b" ? `<li>Ist Test ${p.id.replace("b", "a")} noch rot? Dann behebe zuerst den <a href="#bugs">Fehler in der App</a>, den er meldet.</li>` : ""}
+        <li>Kopiere oben den fertigen Test.</li>
+        <li>Öffne <code>${esc(p.file)}</code> und suche den Kommentar <code>// ${p.id}: selbst ergänzen</code>.</li>
+        <li>Ersetze den ganzen Test darunter durch den kopierten.${e2e ? " Das alte <code>test.fixme</code> verschwindet damit." : ""}</li>
+        ${e2e ? "<li>Schreibe statt der Zeile <code>// TODO</code> die übrigen Pflichtfelder. Beschriftung: <code>await page.getByLabel(\"Beschreibung\").fill(\"...\");</code>, Platzhalter: <code>await page.getByPlaceholder(\"Zutat\").fill(\"...\");</code></li><li>Starte die API auf Port 3000. <a href=\"#apiHelp\">So geht das</a></li>" : ""}
+        <li>Starte den Test:${cmdRow(p.run)}</li>
+      </ol>
+      <div class="paste"></div>
+      <div class="red" hidden><h3>Für Schnelle: Mach ihn auch im Projekt rot</h3>
+        <p>Baue den Fehler aus dem Probelauf wirklich ein. ${esc(where)} in <code>${esc(file)}</code>: Ersetze <code>${esc(from)}</code> durch <code>${esc(to)}</code>. Starte den Test nochmals, füge die Ausgabe oben ein und prüfe sie. Danach alles zurück: <code>git restore app</code> (die Korrektur aus a muss vorher committet sein)</p></div>`;
+    result.appendChild(el);
+    const red = $(".red", el);
+    wireCopy(el);
+    red.hidden = !tasks[p.id]?.green;
+    pasteBox($(".paste", el), p.id, e2e ? "Running 2 tests using 2 workers ..." : "RUN  v5 ... Tests  2 passed (2)", (raw) => {
+      const r = judge(raw, p), wasGreen = tasks[p.id]?.green;
+      if (r.state === "green") { setTask(p.id, "green"); red.hidden = false; return [true, `✓ Beide Tests sind grün. ${p.id} ist im Projekt erledigt.`]; }
+      if (r.state === "red" && wasGreen && !r.hint) { setTask(p.id, "red"); return [true, `✓ Rot, wie es sein soll. Der Test findet den Fehler. Jetzt zurück mit git restore app.\n${r.text}`]; }
+      return [false, `Noch nicht. ${r.text}`];
+    });
+  }
+
+  /* ---------- Probelauf: den gebauten Test im Lab durchgehen ---------- */
+  // red: shortened recordings of real runs with the change from RED
+  const RUN = {
+    "1b": {
+      chain: [["Test", "uebung-unit", "real"], ["getRecipe()", "echt", "real"], ["fetch", "Attrappe", "fake"], ["API", "nicht erreicht", "unused"]],
+      on: { mock: 2, stub: 2, call: 1, expect: 0 }, after: "Grün: getRecipe hat aus der Antwort 404 den Wert null gemacht.",
+      fail: "call", failText: "getRecipe erkennt die 404 nicht mehr und wirft einen Fehler. Der Test bricht hier ab.",
+      red: ["   × getRecipe liefert null bei 404", "Error: Rezept 99 konnte nicht geladen werden (HTTP 404)", " ❯ getRecipe app/lib/recipes.ts:32:11"],
+      redAfter: "Rot. Die Meldung nennt die Funktion und die Zeile. Genau dafür sind Unit-Tests gut.",
+    },
+    "2b": {
+      chain: [["Test", "uebung-komponente", "real"], ["<AddRecipeForm />", "echt", "real"], ["createRecipe", "Attrappe", "fake"], ["API", "nicht erreicht", "unused"]],
+      on: { user: 0, render: 1, click: 1, all: 1 }, after: "Grün: Nach dem Klick gibt es zwei Zeilen.",
+      fail: "all", failText: "Der Klick hat nichts bewirkt. Es gibt nur ein Feld statt zwei.",
+      red: ["   × + Zutat fügt eine Zeile hinzu", "AssertionError: expected [ <input …(4)></input> ] to have a length of 2 but got 1", "- 2", "+ 1"],
+      redAfter: "Rot. Die Meldung zählt: erwartet 2, bekommen 1.",
+    },
+    "3b": {
+      chain: [["Test", "uebung-integration", "real"], ["RecipesPage", "echt", "real"], ["getRecipes + fetch", "echt", "real"], ["API", "gespielt von MSW", "fake"]],
+      on: { use: 3, rejects: 2 }, after: "Grün: Der Fehler aus getRecipes ist bis zur Seite gekommen.",
+      fail: "rejects", failText: "getRecipes prüft den Status nicht mehr und will die leere Antwort als JSON lesen. Das ergibt einen anderen Fehler.",
+      red: ["   × /recipes wirft einen Fehler, wenn die API mit 500 antwortet", 'Expected: "HTTP 500"', 'Received: "Unexpected end of JSON input"'],
+      redAfter: "Rot. Die Seite wirft zwar einen Fehler, aber den falschen. Darum prüft der Test auch den Text.",
+    },
+    "4b": {
+      chain: [["Test", "Playwright", "real"], ["Browser", "Chromium", "real"], ["WebApp", "Next.js", "real"], ["API + Datenbank", "echt", "real"]],
+      on: { title: 0, goto: 1, fill: 1, todo: 1, save: 3, url: 2, heading: 1 }, after: "Grün, sobald du im Projekt auch die übrigen Felder ergänzt hast. Im Lab tun wir so, als wären sie schon ausgefüllt.",
+      fail: "heading", failText: "Die Adresse stimmt, aber als Überschrift steht die Beschreibung da. Der Test wartet zehn Sekunden vergeblich auf den Titel.",
+      red: ["  ✘  1 [chromium] › e2e/uebung-e2e.spec.ts › ein neues Rezept landet auf seiner Detailseite (10.4s)", "    Error: expect(locator).toBeVisible() failed", "    Error: element(s) not found"],
+      redAfter: "Rot, aber die Meldung sagt nur, was fehlt, und nicht, in welcher Datei der Fehler steckt.",
+    },
+  };
+  function tryOut(p, el, steps) {
+    const r = RUN[p.id], [file, where, from, to] = RED[p.id], e2e = p.id === "4b", cmd = ["in", `$ ${p.run}`];
+    const ran = new Set();
+    el.innerHTML = `<h3>Schritt 2: Im Lab ausprobieren</h3>
+      <p>Geh deinen Test Zeile für Zeile durch, zuerst mit der richtigen App, dann mit einem Fehler in der App.</p>
+      <div class="seg" role="group" aria-label="Zustand der App"><button type="button" aria-pressed="true" data-v="ok">App ist richtig</button><button type="button" aria-pressed="false" data-v="bug">App hat einen Fehler</button></div>
+      <p class="bug" hidden>${esc(where)} in <code>${esc(file)}</code> steht jetzt <code>${esc(to)}</code> statt <code>${esc(from)}</code>.</p>
+      <div class="run"></div>`;
+    const show = (v) => {
+      const bug = v === "bug", run = $(".run", el);
+      $(".bug", el).hidden = !bug;
+      Lab.walk(run, {
+        head: `test("${p.name}", ${p.async}`, chain: r.chain, steps: steps.map((s) => ({ ...s, on: r.on[s.id] })),
+        fail: bug ? { at: steps.findIndex((s) => s.id === r.fail), text: r.failText } : undefined,
+        term: bug ? [cmd, ...r.red.map((t) => ["err", t]), ["err", e2e ? "  1 failed, 1 passed" : "      Tests  1 failed | 1 passed (2)"]]
+          : [cmd, ["ok", e2e ? "  2 passed" : "      Tests  2 passed (2)"]],
+        after: bug ? r.redAfter : r.after,
+      }, () => { ran.add(v); if (ran.size === 2) setTask(p.id, "tried"); });
+    };
+    seg($(".seg", el), show); show("ok");
+  }
+
+  /* ---------- Baukasten ---------- */
+  const puzzles = [
+   {
+    "id": "1b",
+    "level": "Unit",
+    "intro_id": "unit",
+    "goal": "getRecipe liefert null, wenn die API mit 404 antwortet.",
+    "name": "getRecipe liefert null bei 404",
+    "async": "async () => {",
+    "file": "tests/unit/uebung-unit.test.ts",
+    "run": "npx vitest run uebung-unit",
+    "intro": "Alle Bausteine werden gebraucht. Nur die Reihenfolge fehlt.",
+    "slots": [
+     [
+      "arrange",
+      "Arrange"
+     ],
+     [
+      "act",
+      "Act"
+     ],
+     [
+      "assert",
+      "Assert"
+     ]
+    ],
+    "blocks": [
+     {
+      "id": "stub",
+      "slot": "arrange",
+      "after": [
+       "mock"
+      ],
+      "code": "vi.stubGlobal(\"fetch\", fetchMock);",
+      "why": "Ab jetzt ruft die App die Attrappe auf.",
+      "wrong": "Damit bereitest du den Test vor. Die Attrappe muss vorher schon existieren."
+     },
+     {
+      "id": "expect",
+      "slot": "assert",
+      "code": "expect(recipe).toBeNull();",
+      "why": "Vergleicht das Ergebnis mit der Erwartung.",
+      "wrong": "expect prüft das Ergebnis. Das geht erst ganz am Schluss."
+     },
+     {
+      "id": "mock",
+      "slot": "arrange",
+      "code": "const fetchMock = vi.fn().mockResolvedValue(\n  Response.json({ error: \"Recipe not found\" }, { status: 404 }),\n);",
+      "why": "Legt fest, was die Attrappe antwortet.",
+      "wrong": "Hier entsteht die Attrappe. Das ist Vorbereitung."
+     },
+     {
+      "id": "call",
+      "slot": "act",
+      "code": "const recipe = await getRecipe(\"99\");",
+      "why": "Die eine Sache, die der Test tut.",
+      "wrong": "Hier läuft die Funktion, um die es geht."
+     }
+    ]
+   },
+   {
+    "id": "2b",
+    "level": "Komponente",
+    "intro_id": "component",
+    "goal": "Ein Klick auf + Zutat fügt eine Zeile hinzu.",
+    "name": "+ Zutat fügt eine Zeile hinzu",
+    "async": "async () => {",
+    "file": "tests/components/uebung-komponente.test.tsx",
+    "run": "npx vitest run uebung-komponente",
+    "intro": "Achtung: Zwei Bausteine sind falsch und bleiben übrig.",
+    "slots": [
+     [
+      "arrange",
+      "Arrange"
+     ],
+     [
+      "act",
+      "Act"
+     ],
+     [
+      "assert",
+      "Assert"
+     ]
+    ],
+    "blocks": [
+     {
+      "id": "get",
+      "code": "expect(screen.getByPlaceholderText(\"Zutat\")).toHaveLength(2);",
+      "wrong": "getBy liefert genau ein Element. Nach dem Klick gibt es aber zwei, dann bricht getBy mit einem Fehler ab."
+     },
+     {
+      "id": "click",
+      "slot": "act",
+      "after": [
+       "user",
+       "render"
+      ],
+      "code": "await user.click(screen.getByRole(\"button\", { name: \"+ Zutat\" }));",
+      "why": "Die Aktion des Benutzers.",
+      "wrong": "Geklickt wird, nachdem alles vorbereitet ist."
+     },
+     {
+      "id": "render",
+      "slot": "arrange",
+      "code": "render(<AddRecipeForm />);",
+      "why": "Zeichnet das Formular.",
+      "wrong": "Ohne Formular gibt es nichts anzuklicken. Das ist Vorbereitung."
+     },
+     {
+      "id": "noawait",
+      "code": "user.click(screen.getByRole(\"button\", { name: \"+ Zutat\" }));",
+      "wrong": "Hier fehlt await. Der Test prüft dann, bevor der Klick fertig ist."
+     },
+     {
+      "id": "all",
+      "slot": "assert",
+      "code": "expect(screen.getAllByPlaceholderText(\"Zutat\")).toHaveLength(2);",
+      "why": "getAllBy liefert eine Liste, die man zählen kann.",
+      "wrong": "Gezählt wird am Schluss."
+     },
+     {
+      "id": "user",
+      "slot": "arrange",
+      "code": "const user = userEvent.setup();",
+      "why": "Ein Benutzer, der klickt und tippt.",
+      "wrong": "Den Benutzer brauchst du schon vor dem Klick."
+     }
+    ]
+   },
+   {
+    "id": "3b",
+    "level": "Integration",
+    "intro_id": "integration",
+    "goal": "Die Seite /recipes wirft einen Fehler, wenn die API mit 500 antwortet.",
+    "name": "/recipes wirft einen Fehler, wenn die API mit 500 antwortet",
+    "async": "async () => {",
+    "file": "tests/integration/uebung-integration.test.tsx",
+    "run": "npx vitest run uebung-integration",
+    "intro": "Ein Baustein hat eine Lücke: Wähle den Status. Zwei Bausteine sind falsch.",
+    "slots": [
+     [
+      "arrange",
+      "Arrange"
+     ],
+     [
+      "act",
+      "Act und Assert"
+     ]
+    ],
+    "blocks": [
+     {
+      "id": "render",
+      "code": "render(await RecipesPage());",
+      "wrong": "Die Seite wirft einen Fehler, bevor es etwas zu zeichnen gibt."
+     },
+     {
+      "id": "rejects",
+      "slot": "act",
+      "after": [
+       "use"
+      ],
+      "code": "await expect(RecipesPage()).rejects.toThrow(\"HTTP 500\");",
+      "why": "Aufrufen und prüfen in einem: Der Aufruf muss mit diesem Fehler enden.",
+      "wrong": "Hier wird die Seite aufgerufen. Vorher muss die Antwort der API feststehen."
+     },
+     {
+      "id": "noawait",
+      "code": "expect(RecipesPage()).rejects.toThrow(\"HTTP 500\");",
+      "wrong": "Hier fehlt await. Der Test ist zu Ende, bevor geprüft wurde."
+     },
+     {
+      "id": "use",
+      "slot": "arrange",
+      "gap": {
+       "options": [
+        "200",
+        "404",
+        "500"
+       ],
+       "correct": "500",
+       "wrong": "Lies den Namen des Tests: Mit welchem Status antwortet die API?"
+      },
+      "code": "server.use(\n  http.get(`${API_URL}/api/recipes`, () =>\n    new HttpResponse(null, { status: ___ }),\n  ),\n);",
+      "why": "Nur in diesem Test antwortet die Fake-API anders.",
+      "wrong": "Damit legst du die Antwort der API fest. Das ist Vorbereitung."
+     }
+    ]
+   },
+   {
+    "id": "4b",
+    "level": "E2E",
+    "intro_id": "e2e",
+    "goal": "Ein neues Rezept landet auf seiner Detailseite.",
+    "name": "ein neues Rezept landet auf seiner Detailseite",
+    "async": "async ({ page }) => {",
+    "file": "e2e/uebung-e2e.spec.ts",
+    "run": "npx playwright test uebung-e2e",
+    "intro": "Das ist nur das Gerüst: Die übrigen Pflichtfelder ergänzt du danach selbst. Ein Baustein ist falsch.",
+    "slots": [
+     [
+      "arrange",
+      "Arrange"
+     ],
+     [
+      "act",
+      "Act"
+     ],
+     [
+      "assert",
+      "Assert"
+     ]
+    ],
+    "blocks": [
+     {
+      "id": "todo",
+      "slot": "act",
+      "after": [
+       "goto"
+      ],
+      "before": [
+       "save"
+      ],
+      "code": "// TODO: Beschreibung, Dauer, Portionen, Zutat, Menge, Zubereitung",
+      "why": "Hier ergänzt du im Projekt die übrigen Felder.",
+      "wrong": "Die Felder müssen ausgefüllt sein, bevor gespeichert wird."
+     },
+     {
+      "id": "heading",
+      "slot": "assert",
+      "code": "await expect(page.getByRole(\"heading\", { level: 1, name: title })).toBeVisible();",
+      "why": "Der eigene Titel beweist, dass es das richtige Rezept ist.",
+      "wrong": "Das siehst du erst nach dem Speichern."
+     },
+     {
+      "id": "goto",
+      "slot": "arrange",
+      "code": "await page.goto(\"/recipes/add\");",
+      "why": "Öffnet das Formular.",
+      "wrong": "Die Seite muss offen sein, bevor du etwas ausfüllst."
+     },
+     {
+      "id": "wrongurl",
+      "code": "await expect(page).toHaveURL(\"/recipes/add\");",
+      "wrong": "Auf /recipes/add bleibt man nur, wenn das Speichern nicht klappt."
+     },
+     {
+      "id": "save",
+      "slot": "act",
+      "after": [
+       "goto",
+       "fill"
+      ],
+      "code": "await page.getByRole(\"button\", { name: \"Rezept speichern\" }).click();",
+      "why": "Schickt das Formular ab.",
+      "wrong": "Gespeichert wird erst, wenn alles ausgefüllt ist."
+     },
+     {
+      "id": "title",
+      "slot": "arrange",
+      "code": "const title = `E2E Testrezept ${Date.now()}`;",
+      "why": "Mit der Uhrzeit ist der Titel bei jedem Lauf anders.",
+      "wrong": "Den Titel brauchst du schon beim Ausfüllen. Das ist Vorbereitung."
+     },
+     {
+      "id": "url",
+      "slot": "assert",
+      "after": [
+       "save"
+      ],
+      "code": "await expect(page).toHaveURL(/\\/recipes\\/\\d+$/);",
+      "why": "Wartet auf die Weiterleitung zu /recipes/ und einer Zahl.",
+      "wrong": "Weitergeleitet wird erst nach dem Speichern."
+     },
+     {
+      "id": "fill",
+      "slot": "act",
+      "after": [
+       "goto",
+       "title"
+      ],
+      "code": "await page.getByLabel(\"Titel\").fill(title);",
+      "why": "Füllt das erste Feld aus.",
+      "wrong": "Das tut der Benutzer, nachdem die Seite offen ist."
+     }
+    ]
+   }
+  ];
+  const built = new Set();
+  const boxes = Object.fromEntries(puzzles.map((p) => {
+    const box = document.createElement("div"); $("#buildBoxes").appendChild(box);
+    box.dataset.test = p.id;
+    const trial = document.createElement("div"); trial.className = "follow";
+    Lab.builder(box, p, (steps) => {
+      built.add(p.id);
+      const b = $(`#buildSeg [data-v="${p.id}"]`); if (!b.textContent.endsWith("✓")) b.textContent += " ✓";
+      if (built.size === puzzles.length) mark("builder");
+      tryOut(p, trial, steps);
+      setTask(p.id, "lab");
+    });
+    $(".b-result", box).appendChild(trial);
+    follow(p, $(".b-result", box));
+    return [p.id, box];
+  }));
+  function showPuzzle(id) {
+    const p = puzzles.find((x) => x.id === id);
+    for (const [k, b] of Object.entries(boxes)) b.hidden = k !== id;
+    $$("#buildSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === id)));
+    $("#buildGoal").innerHTML = `<strong>Schritt 1: Bauen.</strong> ${esc(p.goal)} <a href="#${p.intro_id}">Nochmals nachlesen: ${levelName[p.intro_id]}</a>`;
+    $("#buildIntro").textContent = p.intro;
+  }
+  seg($("#buildSeg"), showPuzzle); showPuzzle(puzzles[0].id);
+
+  $("#fileRows").innerHTML = puzzles.map((p) => `<tr><td><a href="#test-${p.id}">${p.id.replace("b", "a")}, ${p.id}</a><br><small>${p.level}</small></td><td><code>${esc(p.file)}</code></td><td>${cmdRow(p.run)}</td></tr>`).join("");
+  wireCopy($("#fileRows"));
+
+  // links like #test-2b (also from the worksheet) open the right puzzle, #apiHelp opens the box.
+  // There is no element with the id test-2b, so the browser does not scroll on its own.
+  function openHash() {
+    const id = location.hash.match(/^#test-(\db)$/)?.[1];
+    if (id && boxes[id]) { showPuzzle(id); $("#buildSeg").scrollIntoView(); }
+    if (location.hash === "#apiHelp") { $("#apiHelp").open = true; $("#apiHelp").scrollIntoView(); }
+  }
+  addEventListener("hashchange", openHash);
+  // a second click on the same link does not change the hash
+  document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href") === location.hash) setTimeout(openHash); });
+  openHash();
 
   /* ---------- Mutationen ---------- */
   let mutKey = 0; const ranMut = new Set();

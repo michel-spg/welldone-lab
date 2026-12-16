@@ -46,7 +46,7 @@
 (() => {
   const { $, $$, esc, UNITS } = Lab;
   Lab.page();
-  const totals = { "02": 6, "03": 6, "04": 7, "05": 6, "06": 8, "07": 6 };
+  const totals = { "02": 6, "03": 6, "04": 7, "05": 6, "06": 8, "07": 12 };
 
   function render() {
     const prog = Lab.loadAll();
@@ -83,7 +83,7 @@
   rb.addEventListener("click", () => {
     if (!armed) { armed = true; rb.textContent = "Zum Zurücksetzen nochmal klicken"; rb.classList.add("primary"); timer = setTimeout(() => { armed = false; rb.textContent = "Fortschritt zurücksetzen"; rb.classList.remove("primary"); }, 3000); return; }
     clearTimeout(timer); armed = false; rb.textContent = "Fortschritt zurücksetzen"; rb.classList.remove("primary");
-    try { localStorage.removeItem("welldone-lab:progress"); } catch {}
+    try { localStorage.removeItem("welldone-lab:progress"); localStorage.removeItem("welldone-lab:tasks"); } catch {}
     render();
   });
 })();
